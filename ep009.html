@@ -18,9 +18,32 @@
       --cat-infra: #3a3152;    /* 深紫 */
       --ink: #10161f;
       --bg-shift: 0;
+      --night-progress: 0;
+      --night-glow-a: 0.025;
+      --night-glow-b: 0.015;
+      --night-dot-alpha: 0.06;
+      --night-star-opacity: 0.38;
       --atmo-line: rgba(240,230,210,0.8);
       --act-line: rgba(217,92,20,0.7);
       --infra-line: rgba(42,92,90,0.75);
+      --quest-gold: #e8c37d;
+      --quest-success: #79c99e;
+    }
+
+    @property --night-glow-a {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0.025;
+    }
+    @property --night-glow-b {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0.015;
+    }
+    @property --night-dot-alpha {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0.06;
     }
 
     * { box-sizing: border-box; }
@@ -28,8 +51,9 @@
     body {
       font-family: 'Spectral', Georgia, serif;
       background-color: var(--bg-dark);
+      transition: --night-dot-alpha 2.4s ease;
       background-image:
-        radial-gradient(rgba(244,237,220,0.06) 1px, transparent 1px),
+        radial-gradient(rgba(244,237,220,var(--night-dot-alpha)) 1px, transparent 1px),
         linear-gradient(180deg,
           rgba(46,60,78,0.95) 0%,
           rgba(26,35,48,0.9) calc(60% - var(--bg-shift)),
@@ -59,8 +83,8 @@
       height: 180px;
       z-index: 2;
       pointer-events: none;
-      opacity: 0.72;
-      mix-blend-mode: soft-light;
+      opacity: 0.94;
+      mix-blend-mode: screen;
     }
     .bottom-hint {
       position: absolute;
@@ -102,17 +126,18 @@
     .category-wave-marker {
       vector-effect: non-scaling-stroke;
       stroke-linecap: round;
-      opacity: 0.15;
+      opacity: 0.25;
     }
     .category-wave-track {
       stroke: var(--category-color, rgba(244,237,220,0.26));
-      stroke-width: 2.15;
-      opacity: 0.52;
+      stroke-width: 1.6;
+      opacity: 0.34;
     }
     .category-wave-fill {
       stroke: var(--category-color, rgba(244,237,220,0.75));
-      stroke-width: 3.25;
-      opacity: 0.96;
+      stroke-width: 4.1;
+      opacity: 1;
+      filter: drop-shadow(0 0 5px rgba(244,237,220,0.18));
     }
     .category-wave-thumb {
       fill: var(--category-color, rgba(244,237,220,0.85));
@@ -123,39 +148,33 @@
       font-family: 'Bebas Neue', sans-serif;
       font-size: 11px;
       letter-spacing: 2.5px;
-      fill: rgba(244,237,220,0.56);
+      fill: rgba(244,237,220,0.78);
       text-transform: uppercase;
     }
     .category-wave-progress-text {
       font-family: 'Spectral', Georgia, serif;
       font-size: 9px;
       letter-spacing: 1.5px;
-      fill: rgba(244,237,220,0.32);
-    }
-    .category-wave.is-pulsing .category-wave-fill,
-    .category-wave.is-pulsing .category-wave-thumb {
-      opacity: 1;
-    }
-    .category-wave.is-resetting .category-wave-track {
-      opacity: 0.32;
-    }
-    .category-wave.is-resetting .category-wave-fill {
-      opacity: 0.72;
-    }
-    .category-wave.is-resetting .category-wave-thumb {
-      opacity: 1;
-    }
-    .sound-waves.growth-pulse {
-      opacity: 0.94;
-      filter: drop-shadow(0 0 14px rgba(244,237,220,0.16));
+      fill: rgba(244,237,220,0.72);
     }
     body::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(10,15,20,0.45), rgba(10,15,20,0.25) 45%, rgba(10,15,20,0.55));
+      background:
+        radial-gradient(ellipse at 18% 28%, rgba(104, 100, 190, var(--night-glow-a)) 0%, transparent 48%),
+        radial-gradient(ellipse at 82% 18%, rgba(72, 128, 178, var(--night-glow-b)) 0%, transparent 46%),
+        linear-gradient(180deg, rgba(10,15,20,0.45), rgba(10,15,20,0.25) 45%, rgba(18,17,36,0.58));
+      background-size: 160% 160%, 150% 150%, 100% 100%;
+      background-position: 0% 0%, 100% 0%, 0 0;
+      animation: night-drift 34s ease-in-out infinite alternate;
+      transition: --night-glow-a 2.4s ease, --night-glow-b 2.4s ease;
       pointer-events: none;
       z-index: 0;
+    }
+    @keyframes night-drift {
+      from { background-position: 0% 0%, 100% 0%, 0 0; }
+      to { background-position: 12% 10%, 88% 14%, 0 0; }
     }
 
     /* 頂部標題 */
@@ -213,53 +232,134 @@
     .status.is-transient {
       opacity: 0.88;
     }
-    .recording-pill {
+
+    /* 右上角工具列：聲音任務按鈕 + 錄音狀態 */
+    .top-actions {
       position: fixed;
-      top: calc(env(safe-area-inset-top, 0px) + 14px);
-      right: 14px;
-      z-index: 40;
+      top: calc(env(safe-area-inset-top, 0px) + 18px);
+      right: 18px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .quest-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(232, 195, 125, 0.38);
+      background: rgba(17, 24, 32, 0.62);
+      color: var(--paper-cream);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 0.76rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .quest-trigger-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(232, 195, 125, 0.75);
+      background: rgba(28, 38, 50, 0.78);
+      box-shadow: 0 8px 22px rgba(232, 195, 125, 0.16);
+    }
+    .quest-trigger-btn.has-active-quest {
+      border-color: rgba(121, 201, 158, 0.65);
+      box-shadow: 0 0 16px rgba(121, 201, 158, 0.2);
+    }
+    .quest-trigger-btn.is-asleep {
+      gap: 9px;
+      padding: 8px 15px;
+      border-color: rgba(190, 198, 232, 0.28);
+      background: rgba(19, 24, 45, 0.66);
+      color: #e8e7f1;
+      letter-spacing: 0;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22), 0 0 22px rgba(126, 139, 210, 0.10);
+      cursor: pointer;
+      animation: night-arrive 1.1s ease both;
+    }
+    .night-moon {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 19px;
+      color: #e9e3c9;
+      filter: drop-shadow(0 0 7px rgba(225, 220, 190, 0.32));
+    }
+    .quest-trigger-btn.is-asleep:focus-visible { outline: 2px solid rgba(233,227,201,.8); outline-offset: 4px; }
+    .night-message {
+      font-size: 0.8rem;
+      letter-spacing: 0.35px;
+      white-space: nowrap;
+    }
+    @keyframes night-arrive {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .quest-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      background: rgba(232, 195, 125, 0.18);
+      color: var(--quest-gold);
+      letter-spacing: 1px;
+      min-width: 34px;
+      text-align: center;
+    }
+    .stress-meter {
+      display: inline-block;
+      position: relative;
+      width: 42px;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(244,237,220,0.18);
+      vertical-align: middle;
+    }
+    .stress-meter-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--quest-gold);
+      transform-origin: left center;
+      transition: width 0.65s cubic-bezier(.2,.7,.2,1), background 0.65s ease;
+    }
+
+    .recording-pill {
       display: none;
       align-items: center;
       justify-content: center;
-      width: 26px;
-      height: 26px;
+      width: 32px;
+      height: 32px;
       padding: 0;
       border-radius: 999px;
-      border: 1px solid rgba(232, 82, 82, 0.14);
-      background: rgba(17,24,32,0.28);
+      border: 1px solid rgba(232, 82, 82, 0.35);
+      background: rgba(17,24,32,0.55);
       color: rgba(244,237,220,0.9);
       font-size: 0;
-      letter-spacing: 0;
-      text-transform: none;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
     .recording-pill::before {
       content: "";
-      width: 7px;
-      height: 7px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: #ff6666;
-      box-shadow: 0 0 0 3px rgba(255,102,102,0.1);
+      box-shadow: 0 0 0 3px rgba(255,102,102,0.18);
       animation: pulse-glow 1.6s infinite ease-in-out;
     }
     .recording-pill.show {
       display: inline-flex;
-    }
-    .recording-pill:hover {
-      background: rgba(17,24,32,0.38);
-      border-color: rgba(232, 82, 82, 0.28);
-    }
-    @media (max-width: 720px) {
-      .recording-pill {
-        top: calc(env(safe-area-inset-top, 0px) + 10px);
-        right: 10px;
-        width: 24px;
-        height: 24px;
-      }
     }
 
     /* 中心耳朵 */
@@ -287,22 +387,6 @@
       transform: scale(1.05);
       filter: drop-shadow(0 0 15px rgba(241, 235, 217, 0.3));
     }
-    .ear-container.longpress-hint::after {
-      content: "";
-      position: absolute;
-      width: 220px;
-      height: 220px;
-      border-radius: 50%;
-      border: 1px solid rgba(241,235,217,0.18);
-      box-shadow: 0 0 18px rgba(241,235,217,0.08);
-      animation: hint-breathe 2.6s ease-in-out infinite;
-      pointer-events: none;
-    }
-    @keyframes hint-breathe {
-      0% { transform: scale(0.92); opacity: 0.0; }
-      40% { transform: scale(1.0); opacity: 0.35; }
-      100% { transform: scale(1.08); opacity: 0.0; }
-    }
 
     .source-menu {
       position: fixed;
@@ -324,32 +408,11 @@
       width: min(1100px, 100%);
       border-radius: 22px;
       border: 1px solid rgba(241,235,217,0.12);
-      background: rgba(17,24,32,0.38);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.26), inset 0 0 0 1px rgba(241,235,217,0.04);
+      background: rgba(17,24,32,0.48);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.32), inset 0 0 0 1px rgba(241,235,217,0.04);
       padding: 14px 14px 12px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    .source-menu-panel::before,
-    .source-menu-panel::after {
-      content: "⌃";
-      position: absolute;
-      top: 58px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 1.7rem;
-      line-height: 1;
-      color: rgba(244,237,220,0.28);
-      pointer-events: none;
-      text-shadow: 0 0 10px rgba(0,0,0,0.15);
-    }
-    .source-menu-panel::before { }
-    .source-menu-panel::after {
-      content: "⌄";
-      top: auto;
-      bottom: 10px;
-      left: 50%;
-      transform: translateX(-50%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     .source-menu-header {
       display: flex;
@@ -405,19 +468,11 @@
       transform: scale(1.04);
       opacity: 1;
     }
-    .source-menu-record:hover {
-      color: var(--accent);
-    }
     .source-menu-record.is-recording {
       background: rgba(232, 82, 82, 0.16);
       border-color: rgba(232, 82, 82, 0.5);
       color: #ff8c8c;
       box-shadow: 0 0 0 4px rgba(232,82,82,0.08);
-    }
-    .source-menu-record.is-recording::after {
-      border-color: rgba(232, 82, 82, 0.65);
-      opacity: 1;
-      animation: pulse-glow 1.6s infinite ease-in-out;
     }
     .source-menu-strip {
       display: flex;
@@ -426,8 +481,7 @@
       max-height: min(62vh, 640px);
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 2px 4px 6px 2px;
-      padding-right: 10px;
+      padding: 2px 10px 6px 2px;
       scrollbar-width: thin;
       scrollbar-color: rgba(244,237,220,0.35) transparent;
       user-select: none;
@@ -460,30 +514,24 @@
     .source-menu-card {
       position: relative;
       width: 100%;
-      min-height: 112px;
+      min-height: 108px;
       border-radius: 18px;
       border: 1px solid rgba(241,235,217,0.14);
-      background: rgba(17,24,32,0.68);
+      background: rgba(17,24,32,0.72);
       color: var(--paper-cream);
       padding: 14px 14px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       text-align: left;
+      cursor: pointer;
       user-select: none;
       touch-action: pan-y;
       transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .source-menu-card.locked {
-      opacity: 0.34;
-      border-color: rgba(241,235,217,0.08);
-      background: rgba(17,24,32,0.42);
-      filter: saturate(0.6);
-    }
-    .source-menu-card.locked .source-menu-card-label,
-    .source-menu-card.locked .source-menu-card-title,
-    .source-menu-card.locked .source-menu-card-meta {
-      opacity: 0.7;
+    .source-menu-card:hover {
+      border-color: rgba(241,235,217,0.35);
+      background: rgba(30,42,56,0.82);
     }
     .source-menu-card.pressed {
       transform: scale(0.985);
@@ -491,7 +539,7 @@
     .source-menu-card:active,
     .source-menu-card.active {
       border-color: rgba(241,235,217,0.42);
-      background: rgba(241,235,217,0.12);
+      background: rgba(241,235,217,0.14);
       transform: scale(1.02);
     }
     .source-menu-card.random {
@@ -500,23 +548,9 @@
     .source-menu-card.upload {
       background: linear-gradient(180deg, rgba(63,72,80,0.58), rgba(17,24,32,0.64));
       border-style: dashed;
-      border-color: rgba(241,235,217,0.08);
-      opacity: 0.88;
+      border-color: rgba(241,235,217,0.18);
       min-height: 92px;
       padding: 12px 12px 10px;
-    }
-    .source-menu-card.upload .source-menu-card-label {
-      color: rgba(244,237,220,0.64);
-    }
-    .source-menu-card.upload .source-menu-card-title {
-      font-size: 1.12rem;
-      letter-spacing: 1px;
-      opacity: 0.88;
-    }
-    .source-menu-card.upload .source-menu-card-meta {
-      color: rgba(244,237,220,0.56);
-      font-size: 0.58rem;
-      letter-spacing: 0.9px;
     }
     .source-menu-card-label {
       font-size: 0.67rem;
@@ -537,62 +571,40 @@
       letter-spacing: 1px;
       color: rgba(244,237,220,0.72);
     }
-    .source-menu-card.upload::after {
-      content: "↗";
+    /* Sound Notes stay hidden until a card is hovered or keyboard-focused. */
+    .source-menu-card::after {
+      content: attr(data-note);
       position: absolute;
-      top: 10px;
-      right: 10px;
-      font-size: 0.75rem;
-      line-height: 1;
-      color: rgba(244,237,220,0.38);
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border-radius: inherit;
+      background: rgba(12,18,27,0.94);
+      color: rgba(244,237,220,0.92);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 0.78rem;
+      font-weight: 400;
+      line-height: 1.45;
+      letter-spacing: 0.15px;
+      text-align: center;
+      opacity: 0;
       pointer-events: none;
+      transition: opacity 0.18s ease;
     }
+    @media (hover: hover) and (pointer: fine) {
+      .source-menu-card:hover::after { opacity: 1; }
+    }
+    .source-menu-card:focus-visible::after { opacity: 1; }
+    .source-menu-card { min-height: 108px; }
+
     .source-menu-note {
       margin-top: 10px;
       font-size: 0.65rem;
       letter-spacing: 0.9px;
       color: rgba(244,237,220,0.68);
       text-align: center;
-    }
-    @media (max-width: 720px) {
-      .source-menu {
-        padding-top: 98px;
-      }
-      .source-menu-panel {
-        width: min(100%, 100%);
-        border-radius: 18px;
-        padding: 12px 12px 10px;
-      }
-      .source-menu-actions {
-        gap: 6px;
-      }
-      .source-menu-record,
-      .source-menu-close {
-        width: 28px;
-        height: 28px;
-      }
-      .source-menu-card {
-        min-height: 92px;
-      }
-      .source-menu-card.upload {
-        min-height: 80px;
-        padding: 9px 10px 7px;
-      }
-      .source-menu-panel::before,
-      .source-menu-panel::after {
-        font-size: 1.45rem;
-      }
-      .source-menu-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-      .source-menu-strip {
-        padding-right: 12px;
-        max-height: min(56vh, 520px);
-      }
-      .source-menu-grid .source-menu-card-title {
-        font-size: 1.15rem;
-      }
     }
 
     @keyframes pulse-glow {
@@ -610,6 +622,8 @@
       top: 0; left: 0; width: 100%; height: 68vh;
       z-index: 1;
       pointer-events: none;
+      opacity: var(--night-star-opacity);
+      transition: opacity 2.2s ease;
     }
     
     .star {
@@ -629,14 +643,66 @@
     /* 小貓咪 */
     #rooftop-cat {
       position: absolute;
-      font-size: 22px;
       z-index: 60;
+      display: block;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 23px;
+      line-height: 1;
       pointer-events: auto;
       opacity: 0;
-      transition: opacity 0.5s;
+      transition: opacity 0.45s ease;
       transform-origin: bottom center;
-      filter: drop-shadow(0 0 5px rgba(241, 235, 217, 0.3));
+      filter: drop-shadow(0 0 6px rgba(241, 235, 217, 0.38));
       cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #rooftop-cat:focus-visible {
+      outline: 1px solid rgba(232, 195, 125, 0.8);
+      outline-offset: 5px;
+      border-radius: 50%;
+    }
+    #rooftop-cat .cat-bubble {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%) translateY(4px);
+      padding: 5px 9px;
+      border: 1px solid rgba(232, 220, 190, 0.32);
+      border-radius: 12px;
+      background: rgba(20, 27, 45, 0.9);
+      color: #f4eddc;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+      white-space: pre-line;
+      min-width: 72px;
+      max-width: 176px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+    }
+    #rooftop-cat .cat-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      width: 6px;
+      height: 6px;
+      background: rgba(20, 27, 45, 0.9);
+      border-right: 1px solid rgba(232, 220, 190, 0.32);
+      border-bottom: 1px solid rgba(232, 220, 190, 0.32);
+      transform: translate(-50%, -3px) rotate(45deg);
+    }
+    #rooftop-cat.show-bubble .cat-bubble {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     /* 城市天際線 */
@@ -674,7 +740,6 @@
       overflow: visible;
     }
 
-
     .brick-label {
       position: absolute;
       top: -10px;
@@ -706,20 +771,6 @@
       opacity: 0.9;
       box-shadow: 0 0 20px rgba(241, 235, 217, 0.15);
       cursor: grabbing;
-    }
-    .building.dragging::after {
-      content: "";
-      position: absolute;
-      top: -40px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 78px;
-      height: 14px;
-      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='78' height='14' viewBox='0 0 78 14'><path d='M12 7 L66 7' stroke='%23f4eddc' stroke-width='1.4' stroke-dasharray='4 3' fill='none'/><path d='M12 7 L16 4 M12 7 L16 10' stroke='%23f4eddc' stroke-width='1.4' fill='none'/><path d='M66 7 L62 4 M66 7 L62 10' stroke='%23f4eddc' stroke-width='1.4' fill='none'/></svg>");
-      background-size: contain;
-      background-repeat: no-repeat;
-      opacity: 0.8;
-      pointer-events: none;
     }
     .building.drop-in {
       animation: drop-in 0.7s cubic-bezier(0.2, 0.9, 0.2, 1.05);
@@ -759,36 +810,17 @@
       50% { opacity: 1; }
       100% { opacity: 0.5; }
     }
-    .building[data-category="atmosphere"] .line-fill {
-      background-image: var(--line-pattern);
-    }
-    .building[data-category="activity"] .line-fill {
-      background-image: var(--line-pattern);
-    }
+    .building[data-category="atmosphere"] .line-fill,
+    .building[data-category="activity"] .line-fill,
     .building[data-category="infrastructure"] .line-fill {
       background-image: var(--line-pattern);
     }
-    .is-playing .line-flow-v {
-      animation: flowV 16s linear infinite;
-    }
-    .is-playing .line-flow-h {
-      animation: flowH 16s linear infinite;
-    }
-    .is-playing .line-flow-d {
-      animation: flowD 16s linear infinite;
-    }
-    @keyframes flowV {
-      from { background-position: 0 0; }
-      to { background-position: 1000px 0; }
-    }
-    @keyframes flowH {
-      from { background-position: 0 0; }
-      to { background-position: 0 1000px; }
-    }
-    @keyframes flowD {
-      from { background-position: 0 0; }
-      to { background-position: 1000px 1000px; }
-    }
+    .is-playing .line-flow-v { animation: flowV 16s linear infinite; }
+    .is-playing .line-flow-h { animation: flowH 16s linear infinite; }
+    .is-playing .line-flow-d { animation: flowD 16s linear infinite; }
+    @keyframes flowV { from { background-position: 0 0; } to { background-position: 1000px 0; } }
+    @keyframes flowH { from { background-position: 0 0; } to { background-position: 0 1000px; } }
+    @keyframes flowD { from { background-position: 0 0; } to { background-position: 1000px 1000px; } }
 
     .track-name {
       color: var(--paper-cream);
@@ -809,325 +841,287 @@
       border-radius: 8px;
     }
 
- .info-modal {
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(circle at 20% 10%, rgba(91,117,134,0.22), rgba(17,24,32,0.75) 55%),
-              rgba(0,0,0,0.55);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
-  z-index: 9999;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
+    /* 彈窗樣式 */
+    .info-modal, .upload-modal, .quest-modal {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 20% 10%, rgba(91,117,134,0.22), rgba(17,24,32,0.78) 55%),
+                  rgba(0,0,0,0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .info-modal.show, .upload-modal.show, .quest-modal.show {
+      display: flex;
+      opacity: 1;
+      pointer-events: auto;
+    }
 
-    .info-modal.show { opacity: 1; pointer-events: auto; }
+    .info-content, .upload-content, .quest-content {
+      position: relative;
+      background: linear-gradient(180deg, #111822 0%, #151e2a 60%, #16202c 100%);
+      color: #f1ebd9;
+      width: min(720px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 28px 30px 30px;
+      border-radius: 16px;
+      line-height: 1.65;
+      border: 1.5px solid rgba(241,235,217,0.22);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(241,235,217,0.08);
+    }
+    .about-night h3 { margin-bottom: 4px; }
+    .about-night-kicker {
+      margin: 0 0 12px;
+      color: rgba(232,195,125,0.82);
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+    }
+    .about-night-en { color: rgba(244,237,220,0.9); }
+    .about-night-translation {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(241,235,217,0.12);
+      border-radius: 10px;
+      background: rgba(241,235,217,0.035);
+    }
+    .about-night-translation summary {
+      color: rgba(232,195,125,0.92);
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .about-night-translation p { margin-bottom: 0.75em; }
+    .about-night-translation p:last-child { margin-bottom: 0; }
 
-    .info-content {
-  position: relative;
-  background: linear-gradient(180deg, #111822 0%, #151e2a 60%, #16202c 100%);
-  color: #f1ebd9;
-  width: min(720px, 92vw);  
-  max-height: 88vh;          
-  overflow-y: auto;          
-  padding: 30px 34px 34px;
-  border-radius: 10px;
-  line-height: 1.7;
-  border: 2px solid rgba(241,235,217,0.22);
-  box-shadow: 0 16px 50px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(241,235,217,0.12);
-}
-/* 手機優化 */
-@media (max-width: 600px) {
-  .info-content {
-    width: 94vw;
-    max-height: 86vh;
-    padding: 22px;
-    border-radius: 18px;
-  }
-}
-@media (max-width: 720px) {
-  body {
-    background-size: 18px 18px, 100% 100%;
-    background-attachment: fixed;
-  }
+    .upload-content {
+      width: min(500px, 94vw);
+    }
+    .quest-content {
+      width: min(640px, 95vw);
+    }
 
-  .title {
-    top: calc(env(safe-area-inset-top) + 10px);
-    width: calc(100% - 24px);
-    left: 12px;
-    right: 12px;
-    font-size: 1.35rem;
-    letter-spacing: 2px;
-    padding: 10px 14px 8px;
-    border-radius: 18px;
-    background: rgba(17,24,32,0.42);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(241,235,217,0.1);
-  }
+    /* 聲音任務專屬樣式 */
+    .quest-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+      padding-right: 36px;
+    }
+    .quest-kicker {
+      font-size: 0.68rem;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--quest-gold);
+    }
+    .quest-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .quest-desc {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: rgba(244, 237, 220, 0.78);
+    }
 
-  .title-sub {
-    font-size: 0.6rem;
-    letter-spacing: 2.5px;
-  }
+    .quest-player-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(10, 15, 22, 0.65);
+      border: 1px solid rgba(232, 195, 125, 0.25);
+      margin-bottom: 18px;
+    }
+    .quest-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(232, 195, 125, 0.55);
+      background: linear-gradient(135deg, rgba(232, 195, 125, 0.22), rgba(232, 195, 125, 0.08));
+      color: var(--paper-cream);
+      font-family: inherit;
+      font-size: 0.88rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quest-play-btn:hover {
+      background: linear-gradient(135deg, rgba(232, 195, 125, 0.35), rgba(232, 195, 125, 0.14));
+      transform: scale(1.02);
+    }
+    .quest-play-btn.is-playing {
+      border-color: var(--quest-success);
+      background: rgba(121, 201, 158, 0.2);
+      color: #dff7ea;
+    }
+    .quest-progress-pill {
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      color: var(--quest-gold);
+      background: rgba(232, 195, 125, 0.1);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(232, 195, 125, 0.2);
+    }
 
-  .status {
-    top: calc(env(safe-area-inset-top) + 70px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 48px);
-    font-size: 0.66rem;
-    letter-spacing: 1.2px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    background: rgba(17,24,32,0.45);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(241,235,217,0.12);
-  }
+    .quest-options-label {
+      font-size: 0.74rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: block;
+    }
+    .quest-options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .quest-option-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(241, 235, 217, 0.16);
+      background: rgba(22, 31, 43, 0.75);
+      color: var(--paper-cream);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .quest-option-card:hover {
+      border-color: rgba(241, 235, 217, 0.42);
+      background: rgba(33, 46, 63, 0.88);
+    }
+    .quest-option-card.selected {
+      border-color: var(--quest-gold);
+      background: rgba(232, 195, 125, 0.16);
+      box-shadow: 0 0 0 1px rgba(232, 195, 125, 0.35);
+    }
+    .quest-option-card.correct {
+      border-color: var(--quest-success);
+      background: rgba(121, 201, 158, 0.2);
+    }
+    .quest-option-card.wrong {
+      border-color: #e86b6b;
+      background: rgba(232, 107, 107, 0.18);
+    }
+    .quest-option-cat {
+      font-size: 0.62rem;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .quest-option-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.28rem;
+      letter-spacing: 1.6px;
+      line-height: 1.1;
+    }
+    .quest-option-sub {
+      font-size: 0.72rem;
+      color: rgba(244, 237, 220, 0.72);
+    }
 
-  .sound-waves {
-    top: 10%;
-    width: 96vw;
-    height: 152px;
-    opacity: 0.58;
-  }
+    .quest-feedback {
+      min-height: 24px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(10, 15, 22, 0.45);
+      border: 1px solid rgba(241, 235, 217, 0.08);
+      color: rgba(244, 237, 220, 0.85);
+    }
+    .quest-feedback.success {
+      border-color: rgba(121, 201, 158, 0.45);
+      background: rgba(121, 201, 158, 0.14);
+      color: #bcebd1;
+    }
+    .quest-feedback.error {
+      border-color: rgba(232, 107, 107, 0.45);
+      background: rgba(232, 107, 107, 0.14);
+      color: #ffc2c2;
+    }
 
-  .ear-container {
-    margin-bottom: 18vh;
-  }
+    .quest-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .quest-action-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(241, 235, 217, 0.28);
+      background: rgba(241, 235, 217, 0.1);
+      color: var(--paper-cream);
+      font-family: inherit;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quest-action-btn:hover {
+      background: rgba(241, 235, 217, 0.2);
+    }
+    .quest-action-btn.primary {
+      background: var(--quest-gold);
+      color: #111822;
+      border-color: var(--quest-gold);
+      font-weight: 600;
+    }
+    .quest-action-btn.primary:hover {
+      background: #f2d291;
+    }
+    .quest-action-btn.build-btn {
+      background: var(--quest-success);
+      color: #101a15;
+      border-color: var(--quest-success);
+      font-weight: 600;
+    }
 
-  .ear-btn {
-    width: 132px;
-    height: 132px;
-  }
+    .upload-content input[type="file"] {
+      width: 100%;
+      margin: 14px 0 10px;
+      color: var(--paper-cream);
+    }
+    .upload-btn {
+      display: inline-block;
+      padding: 8px 14px;
+      background: #111820;
+      color: #f1ebd9;
+      border: 1px solid rgba(241,235,217,0.25);
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+    .upload-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
-  .bottom-hint {
-    bottom: calc(env(safe-area-inset-bottom) + 12px);
-    font-size: 0.6rem;
-    letter-spacing: 1px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    background: rgba(17,24,32,0.4);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .cityscape {
-    height: 50vh;
-    gap: 4px;
-    padding: 0 6px calc(env(safe-area-inset-bottom) + 4px);
-  }
-
-  .building {
-    min-width: 28px;
-    padding-bottom: 16px;
-  }
-
-  .brick-label {
-    font-size: 0.62rem;
-    padding: 4px 7px;
-  }
-
-  .track-name {
-    font-size: 0.68rem;
-    padding: 4px 2px;
-  }
-
-  .info-modal,
-  .upload-modal {
-    padding: 16px;
-  }
-
-  .upload-content {
-    width: min(520px, 94vw);
-    border-radius: 18px;
-    padding: 22px;
-  }
-  .mobile-controls {
-    width: min(320px, calc(100vw - 16px));
-    top: calc(env(safe-area-inset-top) + 56px);
-  }
-}
-@media (pointer: coarse) {
-  .building {
-    min-width: 48px;
-  }
-}
-@media (hover: none) and (pointer: coarse) {
-  .title:hover,
-  .ear-btn:hover {
-    transform: none;
-    filter: none;
-  }
-}
-.upload-modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.6);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
-  z-index: 9999;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-.upload-modal.show { display: flex; opacity: 1; pointer-events: auto; }
-.upload-content {
-  position: relative;
-  background: linear-gradient(180deg, #111822 0%, #151e2a 60%, #16202c 100%);
-  color: #f1ebd9;
-  width: min(520px, 92vw);
-  padding: 26px 28px 28px;
-  border-radius: 10px;
-  line-height: 1.6;
-  border: 2px solid rgba(241,235,217,0.22);
-  box-shadow: 0 16px 50px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(241,235,217,0.12);
-}
-.upload-content input[type="file"] {
-  width: 100%;
-  margin: 14px 0 10px;
-  color: var(--paper-cream);
-}
-.inspiration-panel {
-  display: none;
-}
-.inspiration-panel.show {
-  display: block;
-}
-.inspiration-card {
-  margin-top: 14px;
-  padding: 18px;
-  border-radius: 14px;
-  border: 1px solid rgba(241,235,217,0.14);
-  background: rgba(17,24,32,0.45);
-  box-shadow: inset 0 0 0 1px rgba(241,235,217,0.04);
-}
-.inspiration-label {
-  display: inline-block;
-  margin-bottom: 10px;
-  font-size: 0.72rem;
-  letter-spacing: 1.8px;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.inspiration-text {
-  margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.65;
-  letter-spacing: 0.2px;
-  color: var(--paper-cream);
-}
-.inspiration-note {
-  margin: 10px 0 0;
-  font-size: 0.82rem;
-  color: rgba(244,237,220,0.7);
-}
-.mobile-controls {
-  position: fixed;
-  left: 50%;
-  top: calc(env(safe-area-inset-top) + 62px);
-  transform: translateX(-50%);
-  bottom: auto;
-  width: min(300px, calc(100vw - 16px));
-  background: rgba(17,24,32,0.28);
-  border: 1px solid rgba(241,235,217,0.1);
-  border-radius: 16px;
-  box-shadow: 0 8px 22px rgba(0,0,0,0.18), inset 0 0 0 1px rgba(241,235,217,0.03);
-  padding: 8px 9px 10px;
-  z-index: 9998;
-  display: none;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.mobile-controls.show {
-  display: block;
-}
-.mobile-controls-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: var(--paper-cream);
-  font-size: 0.64rem;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-}
-.mobile-controls-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mobile-controls-close {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid rgba(241,235,217,0.14);
-  background: rgba(241,235,217,0.06);
-  color: var(--paper-cream);
-  font-size: 0.92rem;
-  line-height: 1;
-}
-.mobile-dpad {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr;
-  gap: 6px;
-}
-.mobile-dpad button {
-  appearance: none;
-  border: 1px solid rgba(241,235,217,0.14);
-  background: rgba(241,235,217,0.06);
-  color: var(--paper-cream);
-  border-radius: 12px;
-  min-height: 44px;
-  font-size: 1.05rem;
-  font-family: inherit;
-  touch-action: manipulation;
-}
-.mobile-dpad button:active {
-  transform: translateY(1px);
-  background: rgba(241,235,217,0.12);
-}
-.mobile-dpad .empty {
-  visibility: hidden;
-  pointer-events: none;
-}
-.mobile-up { grid-column: 2; grid-row: 1; }
-.mobile-left { grid-column: 1; grid-row: 2; }
-.mobile-down { grid-column: 2; grid-row: 2; }
-.mobile-right { grid-column: 3; grid-row: 2; }
-.mobile-info {
-  margin-top: 8px;
-  font-size: 0.62rem;
-  letter-spacing: 0.8px;
-  line-height: 1.4;
-  color: rgba(244,237,220,0.64);
-  text-align: center;
-}
-.upload-btn {
-  display: inline-block;
-  padding: 8px 14px;
-  background: #111820;
-  color: #f1ebd9;
-  border: 1px solid rgba(241,235,217,0.25);
-  border-radius: 6px;
-  cursor: pointer;
-  letter-spacing: 1px;
-}
-.upload-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
     .close-btn {
       position: absolute;
-      top: 12px; right: 12px;
+      top: 14px; right: 14px;
       width: 34px;
       height: 34px;
       border-radius: 50%;
@@ -1149,15 +1143,134 @@
       opacity: 1;
     }
 
+    .mobile-controls {
+      position: fixed;
+      left: 50%;
+      top: calc(env(safe-area-inset-top) + 62px);
+      transform: translateX(-50%);
+      width: min(300px, calc(100vw - 16px));
+      background: rgba(17,24,32,0.48);
+      border: 1px solid rgba(241,235,217,0.14);
+      border-radius: 16px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+      padding: 8px 9px 10px;
+      z-index: 9998;
+      display: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .mobile-controls.show { display: block; }
+    .mobile-controls-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--paper-cream);
+      font-size: 0.64rem;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+    .mobile-controls-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mobile-controls-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(241,235,217,0.14);
+      background: rgba(241,235,217,0.06);
+      color: var(--paper-cream);
+      font-size: 0.92rem;
+    }
+    .mobile-dpad {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+    }
+    .mobile-dpad button {
+      appearance: none;
+      border: 1px solid rgba(241,235,217,0.14);
+      background: rgba(241,235,217,0.06);
+      color: var(--paper-cream);
+      border-radius: 12px;
+      min-height: 44px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+    .mobile-dpad .empty { visibility: hidden; pointer-events: none; }
+    .mobile-up { grid-column: 2; grid-row: 1; }
+    .mobile-left { grid-column: 1; grid-row: 2; }
+    .mobile-down { grid-column: 2; grid-row: 2; }
+    .mobile-right { grid-column: 3; grid-row: 2; }
+    .mobile-info {
+      margin-top: 8px;
+      font-size: 0.62rem;
+      letter-spacing: 0.8px;
+      line-height: 1.4;
+      color: rgba(244,237,220,0.64);
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .title {
+        top: calc(env(safe-area-inset-top) + 46px);
+        width: calc(100% - 24px);
+        left: 12px;
+        font-size: 1.35rem;
+        letter-spacing: 2px;
+        padding: 8px 14px;
+        border-radius: 18px;
+        background: rgba(17,24,32,0.42);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(241,235,217,0.1);
+      }
+      .top-actions {
+        top: calc(env(safe-area-inset-top) + 8px);
+        right: 12px;
+      }
+      .status {
+        top: calc(env(safe-area-inset-top) + 106px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 48px);
+        font-size: 0.66rem;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(17,24,32,0.45);
+      }
+      .ear-container { margin-bottom: 18vh; }
+      .ear-btn { width: 132px; height: 132px; }
+      .cityscape { height: 50vh; gap: 4px; padding: 0 6px calc(env(safe-area-inset-bottom) + 4px); }
+      .source-menu { padding-top: 118px; }
+      .source-menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    }
+    @media (pointer: coarse) {
+      .building { min-width: 48px; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="title" id="titleBtn"><span class="title-main">SOUND BRICKS</span><span class="title-sub">city asmr</span></div>
-  <div class="status" id="statusText">TAP THE EAR TO ADD A BRICK</div>
-  <button class="recording-pill" id="recordingPill" type="button" aria-label="Stop recording" aria-hidden="true">REC</button>
+  <!-- 右上角聲音任務入口與錄音指示 -->
+  <div class="top-actions">
+    <button class="quest-trigger-btn" id="stressReadout" type="button" aria-label="目前遊戲壓力值" tabindex="-1" style="pointer-events:none;">
+      <span>STRESS</span>
+      <span class="quest-badge" id="stressValue">100%</span>
+      <span class="stress-meter" aria-hidden="true"><span class="stress-meter-fill" id="stressMeterFill"></span></span>
+    </button>
+    <button class="recording-pill" id="recordingPill" type="button" aria-label="Stop recording" aria-hidden="true">REC</button>
+  </div>
+
+  <div class="title" id="titleBtn"><span class="title-main">SOUND BRICKS</span><span class="title-sub">A SLEEPLESS NIGHT</span></div>
+  <div class="status" id="statusText">TAP THE EAR TO BUILD A QUIETER NIGHT</div>
 
   <div class="ear-container" id="earContainer">
+    
     <svg viewBox="0 0 100 100" class="ear-btn" id="generateBtn" xmlns="http://www.w3.org/2000/svg">
       <path d="M50 15 C30 15 18 30 18 50 C18 65 28 75 28 85 C28 95 38 95 42 95 C48 95 48 85 42 80 C36 75 28 70 28 50 C28 35 38 25 50 25 C65 25 72 35 72 50 C72 62 65 72 55 72 C48 72 45 65 48 58 C50 50 58 45 58 38 C58 32 54 28 50 28 C45 28 42 32 42 38 L42 50" 
             fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1167,24 +1280,26 @@
 
   <div class="stars-container" id="starsContainer"></div>
   <svg class="sound-waves" id="soundWaves" viewBox="0 0 800 180" preserveAspectRatio="none" aria-hidden="true"></svg>
-  <div class="bottom-hint" id="bottomHint">Tap the ear to place a brick</div>
+  <div class="bottom-hint" id="bottomHint">Build a quieter night with sound</div>
 
   <div class="cityscape" id="cityscape"></div>
 
+  <!-- 自由挑選聲音積木面板（已移除解鎖限制） -->
   <div class="source-menu" id="sourceMenu" aria-hidden="true">
     <div class="source-menu-panel" role="dialog" aria-label="Sound brick picker">
       <div class="source-menu-header">
-        <div class="source-menu-title">Choose a sound brick</div>
+        <div class="source-menu-title">Choose sounds for your night</div>
         <div class="source-menu-actions">
           <button class="source-menu-record" id="sourceMenuRecord" type="button" aria-label="Record the city output" aria-pressed="false">◉</button>
           <button class="source-menu-close" id="sourceMenuClose" type="button" aria-label="Close sound brick picker">×</button>
         </div>
       </div>
       <div class="source-menu-strip" id="sourceMenuStrip"></div>
-      <div class="source-menu-note">Tap a card to place it. Press ◉ to record the city output as a WAV file.</div>
+      <div class="source-menu-note">選擇聲音、調整城市，讓這個夜晚逐漸恢復平衡。按下 ◉ 可錄製 WAV 音檔。</div>
     </div>
   </div>
 
+  <!-- 手機版積木微調面板 -->
   <div class="mobile-controls" id="mobileControls" aria-hidden="true">
     <div class="mobile-controls-title">
       <div class="mobile-controls-name" id="mobileControlsName">Select a brick</div>
@@ -1197,110 +1312,74 @@
       <button class="mobile-left" id="mobileLeftBtn" type="button" aria-label="Move left">◀</button>
       <button class="mobile-down" id="mobileDownBtn" type="button" aria-label="Move down">▼</button>
       <button class="mobile-dpad empty" type="button" tabindex="-1" aria-hidden="true"></button>
-      <button class="mobile-dpad empty" type="button" tabindex="-1" aria-hidden="true"></button>
-      <button class="mobile-dpad empty" type="button" tabindex="-1" aria-hidden="true"></button>
-      <button class="mobile-dpad empty" type="button" tabindex="-1" aria-hidden="true"></button>
     </div>
-    <div class="mobile-info">Up/down change height, left/right change position. Drag is for desktop.</div>
+    <div class="mobile-info">▲▼ 調整高度與音量，◀▶ 調整左右聲道位置。</div>
   </div>
 
+  <!-- 專案說明彈窗 -->
   <div class="info-modal" id="infoModal">
     <div class="info-content">
       <button class="close-btn" id="closeBtn">×</button>
       <h2>About This Project</h2>
+      <p>
+        <strong>SOUND BRICKS: A SLEEPLESS NIGHT</strong><br>
+        透過聲音積木調整一座城市的聲音平衡，讓睡不著的夜晚逐漸安定。
+      </p>
+      <hr>
 
-<p>
-<strong>SOUND BRICKS</strong> 是一座生成式城市聲景的遊樂場。<br>
-Here, the city isn’t recorded — it’s constructed from sound.
-</p>
-
-<p>
-每一棟建築都是聲音積木，你在聽覺中拼起城市的質感與輪廓。<br>
-You are composing a city through listening.
-</p>
-
-<hr>
-
-<h3>How to Play / 操作方式</h3>
-<ul>
-  <li><strong>Tap the Ear</strong> — 點耳朵會打開聲音積木庫。你可以先選 <strong>Random</strong>，也可以直接挑一種特定聲音來新增建築。桌機最多可同時放 10 棟，手機會自動保守控制數量，避免畫面太擠。</li>
-  <li><strong>Choose a Brick</strong> — 聲音積木有分成不同類別。直接在卡片庫點一下就能把那種聲音放進城市裡。某些來源是持續播放的樣本，某些則是週期性出現的聲音。</li>
-  <li><strong>Desktop Controls</strong> — 在電腦上，你可以直接拖曳建築本體。上下拖曳會改變音量 / 高度，左右拖曳會改變立體聲位置。把建築拉到最低，會自動拆除。</li>
-  <li><strong>Mobile Controls</strong> — 在手機上，先點一下建築，會浮出上下左右控制面板。▲ ▼ 調高度與音量，◀ ▶ 調左右位置。控制面板會保持在畫面上方，盡量不遮住建築。</li>
-  <li><strong>Upload</strong> — 在卡片庫中點 <strong>Upload</strong>，可以匯入你自己的音檔，讓它變成一棟新的自訂聲音建築。</li>
-  <li><strong>Record</strong> — 卡片庫右上角的小紅點可以錄下整座城市的聲音輸出，停止後會下載成 WAV 檔。錄音是背景進行的，所以你可以邊錄邊繼續調整其他建築。</li>
-  <li><strong>Sound Inspiration</strong> — 點貓咪會打開聲音靈感卡，隨機出現一句任務提示，幫你想像下一棟建築可以是什麼樣子。</li>
-  <li><strong>Remove</strong> — 把建築慢慢拉低到最底部，就會自動拆除並從城市中消失。</li>
-</ul>
-
-<hr>
-
-<h3>Support This Sonic City / 支持計畫</h3>
-
-<p>
-sound bricks - city asmr 是一個持續發展的獨立聲音藝術計畫。<br>
-exploring how listening can become a form of spatial creation.<br>
-Your support helps this city keep growing.
-</p>
-
-<p>
-Support helps:
-<br>• 擴充生成式聲音模組
-<br>• 開發更多互動系統
-<br>• 支持獨立聲音藝術研究
-</p>
-
-<p style="text-align:center; margin-top:18px;">
-  ☕ <a href="https://buymeacoffee.com/wusiouming" target="_blank" style="
-      display:inline-block;
-      padding:10px 18px;
-      background:#111820;
-      color:#f1ebd9;
-      text-decoration:none;
-      border-radius:4px;
-      letter-spacing:1px;">
-      Support This Project
-  </a>
-</p>
-
-<hr>
-
-<p style="font-size:0.85rem; opacity:0.75; text-align:center;">
-Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" target="_blank" style="color:#f1ebd9; text-decoration:none;">wusiouming</a>
-</p>
+      <hr>
+      <h3>How to Play / 操作方式</h3>
+      <ul>
+        <li><strong>Tap the Ear（自由選聲）</strong> — 點擊中央耳朵即可打開聲音積木庫，選擇不同聲音並疊加成自己的夜間聲景。</li>
+        <li><strong>Night Balance</strong> — 系統會持續分析整體聲音的重量、頻率與動態。嘗試調整聲音組合，讓三項指標逐漸接近平衡，降低遊戲中的壓力值。</li>
+        <li><strong>Desktop & Mobile Controls</strong> — 電腦版可直接上下拖曳建築調整音量、左右拖曳調整立體聲方位（拉到最底可拆除）；手機版點擊建築可使用方向鍵微調。</li>
+        <li><strong>Upload & Record</strong> — 支援上傳個人音檔成為自訂建築，並可一鍵將城市混音錄製下載為 WAV 檔。</li>
+      </ul>
+      <hr>
+      <section class="about-night">
+        <h3>A Little Story for the Sleepless</h3>
+        <p class="about-night-kicker">ABOUT THIS NIGHT</p>
+        <p class="about-night-en">
+          There are nights when sleep simply refuses to come. The room is quiet, but the mind isn't. So we find little things to keep ourselves occupied: counting sheep, listening to the rain, watching the shadows move across the ceiling.
+        </p>
+        <p class="about-night-en">
+          <strong>A Sleepless Night</strong> is a little place to spend time when you can't sleep. Build your own nocturnal soundscape, move sounds around, and listen to how they settle together. Sometimes a little cat may wander through your city. Click on it, collect a star, and let the night pass one small moment at a time.
+        </p>
+        <p class="about-night-en">There is no perfect combination, and nothing you need to accomplish. Just take your time.</p>
+        <details class="about-night-translation">
+          <summary>閱讀中文版本</summary>
+          <p>有些夜晚，沒有睡意，遲遲睡不著覺。房間很安靜，腦袋卻轉呀轉。於是只好找些小事來打發時間：數綿羊、聽雨聲，或看著天花板上的影子慢慢移動。</p>
+          <p><strong>《睡不著的夜晚》</strong>是一個在失眠時可以待一會兒的地方。隨意組合自己的夜間聲景，移動不同的聲音，聽聽它們如何慢慢讓心情安定下來。有時，一隻小貓會在你的城市裡現身。點點牠、收集一顆星星，讓夜晚隨著這些微小時刻慢慢過去。</p>
+          <p>沒有什麼正確的組合，也沒有非完成不可的事。慢慢來就好。</p>
+        </details>
+      </section>
+      <hr>
+      <p style="font-size:0.85rem; opacity:0.75; text-align:center;">
+        Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" target="_blank" style="color:#f1ebd9; text-decoration:none;">wusiouming</a>
+      </p>
     </div>
   </div>
 
+  <!-- 上傳音檔彈窗 -->
   <div class="upload-modal" id="uploadModal">
-      <div class="upload-content">
-        <button class="close-btn" id="uploadCloseBtn">×</button>
-        <div id="uploadPanel">
+    <div class="upload-content">
+      <button class="close-btn" id="uploadCloseBtn" type="button">×</button>
+      <div id="uploadPanel">
         <h3>Upload Bricks</h3>
         <p>Upload your own sound file. It will be blended into the city.</p>
         <input type="file" id="uploadInput" accept="audio/*">
-        <button class="upload-btn" id="uploadConfirmBtn" disabled>Use This Sound</button>
-      </div>
-      <div class="inspiration-panel" id="inspirationPanel">
-        <h3>Sound Inspiration</h3>
-        <div class="inspiration-card">
-          <span class="inspiration-label">Task Card</span>
-          <p class="inspiration-text" id="inspirationText"></p>
-          <p class="inspiration-note">Use this sentence as a starting point for your next brick.</p>
-        </div>
+        <button class="upload-btn" id="uploadConfirmBtn" disabled type="button">Use This Sound</button>
       </div>
     </div>
   </div>
 
   <script>
-  /* ===== 1. 說明視窗邏輯 ===== */
+  /* ===== 1. 說明與上傳視窗邏輯 ===== */
   const titleBtn = document.getElementById("titleBtn");
   const infoModal = document.getElementById("infoModal");
   const closeBtn = document.getElementById("closeBtn");
   const uploadModal = document.getElementById("uploadModal");
   const uploadCloseBtn = document.getElementById("uploadCloseBtn");
-  const uploadPanel = document.getElementById("uploadPanel");
-  const inspirationPanel = document.getElementById("inspirationPanel");
-  const inspirationText = document.getElementById("inspirationText");
   const uploadInput = document.getElementById("uploadInput");
   const uploadConfirmBtn = document.getElementById("uploadConfirmBtn");
   const mobileControls = document.getElementById("mobileControls");
@@ -1311,31 +1390,13 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   const mobileLeftBtn = document.getElementById("mobileLeftBtn");
   const mobileRightBtn = document.getElementById("mobileRightBtn");
   const recordingPill = document.getElementById("recordingPill");
+
   const MOBILE_BUILDING_LIMIT = 5;
-  const soundInspirations = [
-    "蓋一座讓你感到放鬆的空間",
-    "做一個可以待很久的聲音角落",
-    "做一個讓你專心的地方",
-    "做一個讓你安心的環境",
-    "做一個會讓你想閉上眼睛的聲音",
-    "做一個深夜的城市",
-    "做一個剛下雨的地方",
-    "做一個清晨還沒醒的空間",
-    "做一個遠方有人生活的地方",
-    "做一個你想住進去的聲音城市",
-    "蓋一座有點吵但不討厭的城市",
-    "做一個奇怪但好聽的空間",
-    "試著讓這個城市變得很熱鬧",
-    "做一個聲音很多但不混亂的地方",
-    "做一個會呼吸的空間",
-    "做一個有距離感的地方",
-    "做一個讓時間變慢的聲音"
-  ];
-  let currentModalMode = "upload";
   let selectedMobileBuilding = null;
   let selectedMobileInstance = null;
   const isMobileLike = () => window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 720;
   const isMobileBuildingLimitReached = () => isMobileLike() && engine.instances.length >= MOBILE_BUILDING_LIMIT;
+
   function adjustMobileBuildingWidths() {
     if (!isMobileLike()) return;
     const buildings = [...cityscape.querySelectorAll(".building")];
@@ -1354,21 +1415,15 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   window.addEventListener("resize", () => {
     if (isMobileLike()) adjustMobileBuildingWidths();
   });
-  if (location.protocol === "file:") {
-    setStatus("AUDIO NEEDS LOCAL SERVER: OPEN VIA HTTP", "#ff6b6b");
-    bottomHint.textContent = "Open this page via http://127.0.0.1:8000/ep009.html";
-  }
 
   titleBtn.addEventListener("click", () => infoModal.classList.add("show"));
   closeBtn.addEventListener("click", () => infoModal.classList.remove("show"));
   infoModal.addEventListener("click", (e) => { if (e.target === infoModal) infoModal.classList.remove("show"); });
+
   const closeUploadModal = () => {
     uploadModal.classList.remove("show");
     uploadInput.value = "";
     uploadConfirmBtn.disabled = true;
-    currentModalMode = "upload";
-    uploadPanel.style.display = "block";
-    inspirationPanel.classList.remove("show");
   };
   uploadCloseBtn.addEventListener("click", closeUploadModal);
   uploadModal.addEventListener("click", (e) => { if (e.target === uploadModal) closeUploadModal(); });
@@ -1409,7 +1464,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
         engine.removeInstance(instance);
         building.remove();
         if (engine.instances.length === 0) {
-          setStatus("TAP THE EAR TO ADD A BRICK");
+          setStatus("TAP THE EAR TO BUILD A QUIETER NIGHT");
           bottomHint.style.display = "block";
         }
         return;
@@ -1417,7 +1472,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       building.style.height = `${Math.max(7, Math.min(100, next))}%`;
       instance.setIntensity(Math.max(0.07, Math.min(1, next / 100)));
       engine.updateAllPans();
-      setStatus("DRAG TO SHAPE THE CITY");
+      setStatus("ADJUST THE SOUNDS TO FIND BALANCE");
       return;
     }
 
@@ -1440,6 +1495,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
 
   /* ===== 輔助函式 ===== */
   const getNextOrganicTime = (min, max) => min + Math.random() * (max - min);
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
   /* ===== 2. 核心引擎 ===== */
   class SoundscapeEngine {
@@ -1447,6 +1503,11 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       this.started = false;
       this.startingPromise = null;
       this.masterVol = new Tone.Volume(-Infinity).toDestination();
+      // 分析器平行接收主輸出，不改變原本的聲音路徑。
+      this.fftAnalyser = new Tone.Analyser("fft", 256);
+      this.waveAnalyser = new Tone.Analyser("waveform", 256);
+      this.masterVol.connect(this.fftAnalyser);
+      this.masterVol.connect(this.waveAnalyser);
       this.limiter = new Tone.Limiter(-1).connect(this.masterVol);
       this.compressor = new Tone.Compressor({ threshold: -24, ratio: 3.5, attack: 0.01, release: 0.15 }).connect(this.limiter);
       this.eq = new Tone.EQ3({ low: 2, mid: -0.5, high: 2.5 }).connect(this.compressor);
@@ -1476,7 +1537,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     }
     updateAllPans() {
       const buildings = document.querySelectorAll('.building');
-      buildings.forEach((el, index) => {
+      buildings.forEach((el) => {
         const inst = this.instances.find(i => i.el === el);
         if (inst) {
           const rect = el.getBoundingClientRect();
@@ -1507,6 +1568,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       this.category = opts.category || null;
       this.intensity = opts.intensity;
       this.el = opts.el || null;
+      this.questMode = Boolean(opts.questMode); // 任務試聽模式下縮短間隔方便快速辨識
       this.active = true;
       this.channel = new Tone.Channel().connect(this.engine.reverb);
       this.panner = new Tone.Panner(0).connect(this.channel);
@@ -1526,6 +1588,8 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       }
     }
     scheduleNext(callback, min, max) {
+      const effectiveMin = this.questMode ? Math.min(min, 1.8) : min;
+      const effectiveMax = this.questMode ? Math.min(max, 3.6) : max;
       const isFirstSchedule = !this._scheduleStarted;
       this._scheduleStarted = true;
       const invoke = (time) => {
@@ -1537,9 +1601,9 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
         }
       };
       if (isFirstSchedule && this.active && this.intensity >= 0.01) {
-        void Promise.resolve(invoke(Tone.now())).catch((err) => console.error(err));
+        void Promise.resolve(invoke(Tone.now() + 0.08)).catch((err) => console.error(err));
       }
-      const nextTime = `+${min + Math.random() * (max - min)}`;
+      const nextTime = `+${effectiveMin + Math.random() * (effectiveMax - effectiveMin)}`;
       const eventId = Tone.Transport.scheduleOnce((time) => {
         if(this.active && this.intensity >= 0.01) {
           void Promise.resolve(invoke(time)).catch((err) => console.error(err));
@@ -1557,38 +1621,197 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   }
 
   /* ===== 3. 音色實作 ===== */
-  class Wind extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.lp = new Tone.Filter(400); this.noise.chain(this.lp, this.channel); } }
-  class Rain extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.lp = new Tone.Filter(1200); this.noise.chain(this.lp, this.channel); } }
+  // 1. Wind（微風）：改用高共振帶通濾波器 + 雙重慢速 LFO 調變，做出風吹過建築縫隙的「呼——嗚——」流動感
+  class Wind extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("pink").start();
+      this.bp = new Tone.Filter({ type: "bandpass", frequency: 420, Q: 3.5 });
+      this.lfoFreq = new Tone.LFO({ frequency: 0.14, min: 220, max: 780 }).start().connect(this.bp.frequency);
+      this.windGain = new Tone.Gain(0.75).connect(this.channel);
+      this.lfoAmp = new Tone.LFO({ frequency: 0.09, min: 0.25, max: 1.0 }).start().connect(this.windGain.gain);
+      this.noise.chain(this.bp, this.windGain);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose();
+      this.bp.dispose();
+      this.lfoFreq.dispose();
+      this.lfoAmp.dispose();
+      this.windGain.dispose();
+    }
+  }
+  class Rain extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      // 連續雨幕：低頻雨聲提供厚度，高頻細雨增加空氣感
+      this.rainBed = new Tone.Noise("pink").start();
+      this.rainLow = new Tone.Filter({ type: "lowpass", frequency: 900, Q: 0.45 });
+      this.rainLowGain = new Tone.Gain(0.62).connect(this.channel);
+      this.rainBed.chain(this.rainLow, this.rainLowGain);
+
+      this.rainMist = new Tone.Noise("white").start();
+      this.rainHigh = new Tone.Filter({ type: "highpass", frequency: 2100, Q: 0.5 });
+      this.mistGain = new Tone.Gain(0.12).connect(this.channel);
+      this.mistLfo = new Tone.LFO({ frequency: 0.17, min: 0.045, max: 0.14 }).start().connect(this.mistGain.gain);
+      this.rainMist.chain(this.rainHigh, this.mistGain);
+
+      // 偶爾出現較近的雨滴，避免整段雨聲只有單一噪音質地
+      this.drops = new Tone.MetalSynth({
+        frequency: 1500,
+        envelope: { attack: 0.001, decay: 0.075, release: 0.035 },
+        harmonicity: 5.1, modulationIndex: 12, resonance: 3200, octaves: 1.1
+      }).connect(this.channel);
+      this.drop = (time) => {
+        const f = 1100 + Math.random() * 2500;
+        this.drops.frequency.setValueAtTime(f, time);
+        this.panner.pan.setValueAtTime(Math.random() * 1.4 - 0.7, time);
+        this.drops.triggerAttackRelease("64n", time, 0.025 + Math.random() * 0.035);
+        if (Math.random() > 0.78) {
+          this.drops.triggerAttackRelease("64n", time + 0.11, 0.018);
+        }
+      };
+      this.scheduleNext(this.drop, 0.35, 1.8);
+    }
+    dispose() {
+      super.dispose();
+      this.rainBed.dispose(); this.rainLow.dispose(); this.rainLowGain.dispose();
+      this.rainMist.dispose(); this.rainHigh.dispose(); this.mistGain.dispose(); this.mistLfo.dispose();
+      this.drops.dispose();
+    }
+  }
+  // 2. Birds（鳥鳴）：改用 FM 合成搭配雙/三連音頻率滑動，做出更清脆真實的「啾啾」啼叫
   class Birds extends BaseSource {
     constructor(opts) {
       super(opts);
-      this.osc = new Tone.Oscillator({ type: "sine" }).start();
-      this.env = new Tone.AmplitudeEnvelope({ attack: 0.01, decay: 0.1, sustain: 0 });
-      this.osc.chain(this.env, this.channel);
+      this.synth = new Tone.FMSynth({
+        harmonicity: 1.8,
+        modulationIndex: 4.5,
+        oscillator: { type: "sine" },
+        modulation: { type: "triangle" },
+        envelope: { attack: 0.008, decay: 0.09, sustain: 0.1, release: 0.06 },
+        modulationEnvelope: { attack: 0.005, decay: 0.06, sustain: 0.2, release: 0.04 }
+      }).connect(this.channel);
 
       this.triggerCall = (time) => {
         this.panner.pan.cancelScheduledValues(time);
-        this.panner.pan.setValueAtTime((Math.random() * 2) - 1, time);
+        this.panner.pan.setValueAtTime((Math.random() * 1.8) - 0.9, time);
 
-        const count = Math.floor(Math.random() * 3) + 1;
+        const count = Math.floor(Math.random() * 3) + 2;
         let offset = 0;
-        const baseF = 2800 + Math.random() * 1500;
-        for(let i=0; i<count; i++) {
+        const baseF = 2400 + Math.random() * 1200;
+        for (let i = 0; i < count; i++) {
           const t = time + offset;
-          const vol = 0.4 + Math.random() * 0.6;
-          this.osc.frequency.setValueAtTime(baseF + (Math.random()*200), t);
-          this.osc.frequency.exponentialRampToValueAtTime(baseF + 800, t + 0.05);
-          this.env.triggerAttackRelease(0.1, t, vol);
-          offset += getNextOrganicTime(0.1, 0.3);
+          const vol = 0.28 + Math.random() * 0.32;
+          const startF = baseF + (Math.random() * 300 - 150);
+          const endF = startF + (Math.random() > 0.4 ? 950 : -550);
+          this.synth.frequency.setValueAtTime(startF, t);
+          this.synth.frequency.exponentialRampToValueAtTime(Math.max(900, endF), t + 0.07);
+          this.synth.triggerAttackRelease(startF, 0.11, t, vol);
+          offset += getNextOrganicTime(0.11, 0.22);
         }
       };
-      this.scheduleNext(this.triggerCall, 3, 10);
+      this.scheduleNext(this.triggerCall, 3, 9);
     }
-    dispose(){ super.dispose(); this.osc.dispose(); this.env.dispose(); }
+    dispose() { super.dispose(); this.synth.dispose(); }
   }
-  class Waves extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.lp = new Tone.Filter(800); this.lfo = new Tone.LFO(0.08, 200, 800).start().connect(this.lp.frequency); this.noise.chain(this.lp, this.channel); } }
-  class Insects extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("white").start(); this.bp = new Tone.Filter(4500, "bandpass"); this.trem = new Tone.Tremolo(15, 0.8).start(); this.env = new Tone.AmplitudeEnvelope({ attack: 1.5, release: 4 }); this.noise.chain(this.bp, this.trem, this.env, this.channel); this.triggerChirp = (time) => this.env.triggerAttackRelease(8, time); this.scheduleNext(this.triggerChirp, 5, 15); } }
-  class Train extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.env = new Tone.AmplitudeEnvelope({ attack: 2.2, sustain: 1, release: 4.5 }); this.lp = new Tone.Filter(240); this.noise.chain(this.lp, this.env, this.channel); this.rumble = new Tone.Oscillator(55, "sine").start(); this.rumbleGain = new Tone.Gain(0.18).connect(this.channel); this.rumble.connect(this.rumbleGain); this.triggerTrain = (time) => { this.env.triggerAttackRelease(9, time, 0.7); this.rumbleGain.gain.setValueAtTime(0.12, time); this.rumbleGain.gain.linearRampToValueAtTime(0.25, time + 3); this.rumbleGain.gain.linearRampToValueAtTime(0.1, time + 9); }; this.scheduleNext(this.triggerTrain, 22, 45); } dispose(){ super.dispose(); this.noise.dispose(); this.rumble.dispose(); this.rumbleGain.dispose(); } }
+  // 3. Waves（海浪）：同步調變音量與濾波器亮度，模擬湧上來時高頻變亮、退潮時只剩低頻轟鳴的潮汐動態
+  class Waves extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("pink").start();
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 450, Q: 1.2 });
+      this.waveGain = new Tone.Gain(0.5).connect(this.channel);
+      this.lfoFreq = new Tone.LFO({ frequency: 0.11, min: 160, max: 1450 }).start().connect(this.lp.frequency);
+      this.lfoAmp = new Tone.LFO({ frequency: 0.11, min: 0.18, max: 1.0 }).start().connect(this.waveGain.gain);
+      this.noise.chain(this.lp, this.waveGain);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose();
+      this.lp.dispose();
+      this.waveGain.dispose();
+      this.lfoFreq.dispose();
+      this.lfoAmp.dispose();
+    }
+  }
+  class Insects extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      // 遠處蟲鳴底層：保留連續細密的夜間顆粒
+      this.noise = new Tone.Noise("pink").start();
+      this.bp = new Tone.Filter({ type: "bandpass", frequency: 4300, Q: 0.8 });
+      this.trem = new Tone.Tremolo(11.5, 0.48).start();
+      this.bedGain = new Tone.Gain(0.16).connect(this.channel);
+      this.noise.chain(this.bp, this.trem, this.bedGain);
+
+      // 近處蟲鳴：不規則短促音高，避免只有固定頻率的震顫
+      this.chirp = new Tone.FMSynth({
+        harmonicity: 2.8, modulationIndex: 2.5,
+        oscillator: { type: "sine" }, modulation: { type: "sine" },
+        envelope: { attack: 0.012, decay: 0.12, sustain: 0.05, release: 0.08 },
+        modulationEnvelope: { attack: 0.01, decay: 0.08, sustain: 0, release: 0.04 }
+      }).connect(this.channel);
+      this.triggerChirp = (time) => {
+        const count = 2 + Math.floor(Math.random() * 3);
+        const base = 3600 + Math.random() * 1500;
+        this.panner.pan.setValueAtTime(Math.random() * 1.6 - 0.8, time);
+        let offset = 0;
+        for (let i = 0; i < count; i++) {
+          const f = base + Math.random() * 700;
+          this.chirp.frequency.setValueAtTime(f, time + offset);
+          this.chirp.triggerAttackRelease(f, 0.07 + Math.random() * 0.07, time + offset, 0.035 + Math.random() * 0.045);
+          offset += 0.09 + Math.random() * 0.12;
+        }
+      };
+      this.scheduleNext(this.triggerChirp, 2.5, 8);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose(); this.bp.dispose(); this.trem.dispose(); this.bedGain.dispose(); this.chirp.dispose();
+    }
+  }
+  class Train extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      // 車廂低頻與輪軌摩擦形成兩層長音
+      this.noise = new Tone.Noise("brown").start();
+      this.env = new Tone.AmplitudeEnvelope({ attack: 2.2, decay: 1, sustain: 0.82, release: 4.5 });
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 260, Q: 0.55 });
+      this.noiseGain = new Tone.Gain(0.72).connect(this.channel);
+      this.noise.chain(this.lp, this.env, this.noiseGain);
+
+      this.rumble = new Tone.Oscillator(55, "sine").start();
+      this.rumbleLfo = new Tone.LFO(0.08, 48, 62).start().connect(this.rumble.frequency);
+      this.rumbleGain = new Tone.Gain(0.14).connect(this.channel);
+      this.rumble.connect(this.rumbleGain);
+
+      // 遠處規律的軌道接縫聲，低音量、非固定節拍
+      this.clack = new Tone.MembraneSynth({
+        pitchDecay: 0.025, octaves: 1.2,
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.002, decay: 0.055, sustain: 0, release: 0.025 }
+      }).connect(this.channel);
+      this.triggerTrain = (time) => {
+        const duration = 9 + Math.random() * 5;
+        this.env.triggerAttackRelease(duration, time, 0.48 + Math.random() * 0.12);
+        this.rumbleGain.gain.setValueAtTime(0.08, time);
+        this.rumbleGain.gain.linearRampToValueAtTime(0.18, time + duration * 0.4);
+        this.rumbleGain.gain.linearRampToValueAtTime(0.07, time + duration);
+        const hits = 3 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < hits; i++) {
+          const t = time + 1.2 + i * (0.65 + Math.random() * 0.24);
+          this.clack.triggerAttackRelease(42 + Math.random() * 12, "16n", t, 0.07 + Math.random() * 0.045);
+        }
+      };
+      this.scheduleNext(this.triggerTrain, 22, 45);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose(); this.env.dispose(); this.lp.dispose(); this.noiseGain.dispose();
+      this.rumble.dispose(); this.rumbleLfo.dispose(); this.rumbleGain.dispose(); this.clack.dispose();
+    }
+  }
   class TrafficHorn extends BaseSource {
     constructor(opts) {
       super(opts);
@@ -1652,96 +1875,6 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     }
     dispose(){ super.dispose(); this.kick.dispose(); this.scrape.dispose(); this.lp.dispose(); }
   }
-  class Crowd extends BaseSource {
-    constructor(opts){
-      super(opts);
-      this.player = new Tone.Player({ url: "Crowd.mp3", loop: true, autostart: false });
-      this.player.connect(this.channel);
-      this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load("Crowd.mp3");
-    }
-    async setPlaying(on) {
-      if (on) {
-        await this.ready;
-        this.player.start();
-      } else {
-        this.player.stop();
-      }
-    }
-    dispose(){ super.dispose(); this.player.dispose(); }
-  }
-  class gym01 extends BaseSource {
-    constructor(opts){
-      super(opts);
-      this.player = new Tone.Player({ url: "gym_01.mp3", loop: true, autostart: false });
-      this.player.connect(this.channel);
-      this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load("gym_01.mp3");
-    }
-    async setPlaying(on) {
-      if (on) {
-        await this.ready;
-        this.player.start();
-      } else {
-        this.player.stop();
-      }
-    }
-    dispose(){ super.dispose(); this.player.dispose(); }
-  }
-  class kitchen01 extends BaseSource {
-    constructor(opts){
-      super(opts);
-      this.player = new Tone.Player({ url: "kitchen_01.mp3", loop: true, autostart: false });
-      this.player.connect(this.channel);
-      this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load("kitchen_01.mp3");
-    }
-    async setPlaying(on) {
-      if (on) {
-        await this.ready;
-        this.player.start();
-      } else {
-        this.player.stop();
-      }
-    }
-    dispose(){ super.dispose(); this.player.dispose(); }
-  }
-    class street01 extends BaseSource {
-    constructor(opts){
-      super(opts);
-      this.player = new Tone.Player({ url: "street_01.mp3", loop: true, autostart: false });
-      this.player.connect(this.channel);
-      this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load("street_01.mp3");
-    }
-    async setPlaying(on) {
-      if (on) {
-        await this.ready;
-        this.player.start();
-      } else {
-        this.player.stop();
-      }
-    }
-    dispose(){ super.dispose(); this.player.dispose(); }
-  }
-  class farm01 extends BaseSource {
-    constructor(opts){
-      super(opts);
-      this.player = new Tone.Player({ url: "farm_01.mp3", loop: true, autostart: false });
-      this.player.connect(this.channel);
-      this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load("farm_01.mp3");
-    }
-    async setPlaying(on) {
-      if (on) {
-        await this.ready;
-        this.player.start();
-      } else {
-        this.player.stop();
-      }
-    }
-    dispose(){ super.dispose(); this.player.dispose(); }
-  }
 
   const createLoopingPlayerSource = (url) => class extends BaseSource {
     constructor(opts) {
@@ -1749,28 +1882,47 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       this.player = new Tone.Player({ url, loop: true, autostart: false });
       this.player.connect(this.channel);
       this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load(url);
+      this.ready = this.player.load(url).catch(() => {});
     }
     async setPlaying(on) {
       if (on) {
         await this.ready;
-        this.player.start();
+        if (this.active && this.player.buffer && this.player.buffer.loaded) {
+          this.player.start();
+        }
       } else {
-        this.player.stop();
+        try { this.player.stop(); } catch (_) {}
       }
     }
     dispose() { super.dispose(); this.player.dispose(); }
   };
 
-  const musicclassroom01 = createLoopingPlayerSource("musicclassroom_01.mp3");
-  const musicclassroom02 = createLoopingPlayerSource("musicclassroom_02.mp3");
-  const musicclassroom03 = createLoopingPlayerSource("musicclassroom_03.mp3");
-  const pianoFromAlley01 = createLoopingPlayerSource("piano_from_alley_01.mp3");
-  const pianoFromAlley02 = createLoopingPlayerSource("piano_from_alley_02.mp3");
-  const pianoFromAlley03 = createLoopingPlayerSource("piano_from_alley_03.mp3");
+  // 僅保留三個可由使用者加入的本機環境錄音。
+  const Crowd = createLoopingPlayerSource("Crowd.mp3");
+  const gym01 = createLoopingPlayerSource("gym_01.mp3");
   const park01 = createLoopingPlayerSource("park_01.mp3");
 
-  class CityDrone extends BaseSource { constructor(opts){ super(opts); this.osc = new Tone.Oscillator(55, "triangle").start(); this.lp = new Tone.Filter(100).connect(this.channel); this.osc.connect(this.lp); } }
+  class CityDrone extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      // 低頻基音加上極輕的高次諧波，讓城市底噪不再像單一測試音
+      this.osc = new Tone.Oscillator(55, "sine").start();
+      this.harmonic = new Tone.Oscillator(110.7, "triangle").start();
+      this.sub = new Tone.Oscillator(41, "sine").start();
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 180, Q: 0.7 }).connect(this.channel);
+      this.gain = new Tone.Gain(0.58).connect(this.lp);
+      this.harmonicGain = new Tone.Gain(0.12).connect(this.lp);
+      this.subGain = new Tone.Gain(0.2).connect(this.lp);
+      this.osc.connect(this.gain); this.harmonic.connect(this.harmonicGain); this.sub.connect(this.subGain);
+      this.drift = new Tone.LFO({ frequency: 0.035, min: 150, max: 210 }).start().connect(this.lp.frequency);
+      this.pulse = new Tone.LFO({ frequency: 0.07, min: 0.42, max: 0.62 }).start().connect(this.gain.gain);
+    }
+    dispose() {
+      super.dispose();
+      this.osc.dispose(); this.harmonic.dispose(); this.sub.dispose(); this.lp.dispose();
+      this.gain.dispose(); this.harmonicGain.dispose(); this.subGain.dispose(); this.drift.dispose(); this.pulse.dispose();
+    }
+  }
   class CityEvents extends BaseSource {
     constructor(opts){
       super(opts);
@@ -1786,9 +1938,81 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     }
     dispose(){ super.dispose(); this.pad.dispose(); }
   }
-  class Thunder extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.lp = new Tone.Filter(200); this.env = new Tone.AmplitudeEnvelope({ attack: 0.5, release: 3 }); this.noise.chain(this.lp, this.env, this.channel); this.triggerCall = (time) => { const hits = 1 + Math.floor(Math.random() * 2); for (let i = 0; i < hits; i++) { const t = time + (i === 0 ? 0 : 0.4 + Math.random() * 0.8); this.env.triggerAttackRelease(3, t, 0.7); } }; this.scheduleNext(this.triggerCall, 15, 40); } dispose(){ super.dispose(); this.noise.dispose(); } }
-  class River extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.bp = new Tone.Filter(600, "bandpass").connect(this.channel); this.noise.connect(this.bp); } dispose(){ super.dispose(); this.noise.dispose(); } }
-  class Leaves extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("white").start(); this.lp = new Tone.Filter(1500); this.env = new Tone.AmplitudeEnvelope({ attack: 0.5, release: 1 }); this.noise.chain(this.lp, this.env, this.channel); this.triggerCall = (time) => this.env.triggerAttackRelease(1, time, 0.4); this.scheduleNext(this.triggerCall, 4, 12); } dispose(){ super.dispose(); this.noise.dispose(); } }
+  class Thunder extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("brown").start();
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 180, Q: 0.55 });
+      this.env = new Tone.AmplitudeEnvelope({ attack: 0.45, decay: 1.8, sustain: 0.32, release: 4.5 });
+      this.bodyGain = new Tone.Gain(0.72).connect(this.channel);
+      this.noise.chain(this.lp, this.env, this.bodyGain);
+      // 雷聲後方的低頻延遲起伏，模擬遠處反射
+      this.tail = new Tone.Oscillator(48, "sine").start();
+      this.tailFilter = new Tone.Filter(95, "lowpass").connect(this.channel);
+      this.tailGain = new Tone.Gain(0.035).connect(this.tailFilter);
+      this.tail.connect(this.tailGain);
+      this.triggerCall = (time) => {
+        const duration = 3.5 + Math.random() * 3.5;
+        this.lp.frequency.setValueAtTime(110 + Math.random() * 80, time);
+        this.lp.frequency.exponentialRampToValueAtTime(260 + Math.random() * 100, time + 0.8);
+        this.lp.frequency.exponentialRampToValueAtTime(90 + Math.random() * 45, time + duration);
+        this.env.triggerAttackRelease(duration, time, 0.28 + Math.random() * 0.18);
+        if (Math.random() > 0.45) this.env.triggerAttackRelease(duration * 0.65, time + 0.55 + Math.random() * 0.6, 0.12);
+      };
+      this.scheduleNext(this.triggerCall, 18, 48);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose(); this.lp.dispose(); this.env.dispose(); this.bodyGain.dispose();
+      this.tail.dispose(); this.tailFilter.dispose(); this.tailGain.dispose();
+    }
+  }
+  class River extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      // 水流主體：柔和的中低頻連續流動
+      this.flow = new Tone.Noise("pink").start();
+      this.flowFilter = new Tone.Filter({ type: "lowpass", frequency: 850, Q: 0.45 });
+      this.flowGain = new Tone.Gain(0.58).connect(this.channel);
+      this.flow.chain(this.flowFilter, this.flowGain);
+      this.flowLfo = new Tone.LFO({ frequency: 0.13, min: 520, max: 1150 }).start().connect(this.flowFilter.frequency);
+      this.flowAmp = new Tone.LFO({ frequency: 0.09, min: 0.34, max: 0.62 }).start().connect(this.flowGain.gain);
+
+      // 水面細碎反光：另一層較輕的高頻沙沙聲
+      this.shimmer = new Tone.Noise("white").start();
+      this.shimmerFilter = new Tone.Filter({ type: "bandpass", frequency: 2600, Q: 0.55 });
+      this.shimmerGain = new Tone.Gain(0.045).connect(this.channel);
+      this.shimmerLfo = new Tone.LFO(0.21, 0.018, 0.06).start().connect(this.shimmerGain.gain);
+      this.shimmer.chain(this.shimmerFilter, this.shimmerGain);
+    }
+    dispose() {
+      super.dispose();
+      this.flow.dispose(); this.flowFilter.dispose(); this.flowGain.dispose(); this.flowLfo.dispose(); this.flowAmp.dispose();
+      this.shimmer.dispose(); this.shimmerFilter.dispose(); this.shimmerGain.dispose(); this.shimmerLfo.dispose();
+    }
+  }
+  class Leaves extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("pink").start();
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 1700, Q: 0.6 });
+      this.env = new Tone.AmplitudeEnvelope({ attack: 0.35, decay: 0.7, sustain: 0.12, release: 1.1 });
+      this.leafGain = new Tone.Gain(0.7).connect(this.channel);
+      this.noise.chain(this.lp, this.env, this.leafGain);
+      this.rustleLfo = new Tone.LFO({ frequency: 0.3, min: 950, max: 2200 }).start().connect(this.lp.frequency);
+      this.triggerCall = (time) => {
+        const duration = 0.7 + Math.random() * 1.4;
+        this.panner.pan.setValueAtTime(Math.random() * 1.4 - 0.7, time);
+        this.lp.Q.setValueAtTime(0.35 + Math.random() * 0.8, time);
+        this.env.triggerAttackRelease(duration, time, 0.12 + Math.random() * 0.16);
+      };
+      this.scheduleNext(this.triggerCall, 3, 9);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose(); this.lp.dispose(); this.env.dispose(); this.leafGain.dispose(); this.rustleLfo.dispose();
+    }
+  }
   class Fire extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.lp = new Tone.Filter(350).connect(this.channel); this.noise.connect(this.lp); this.crackle = new Tone.Noise("white").start(); this.crackleFilter = new Tone.Filter(2600, "bandpass").connect(this.channel); this.crackleGain = new Tone.Gain(0.24).connect(this.crackleFilter); this.crackleEnv = new Tone.AmplitudeEnvelope({ attack: 0.003, decay: 0.08, sustain: 0 }).connect(this.crackleGain); this.crackle.connect(this.crackleEnv); this.sizzle = new Tone.Noise("pink").start(); this.sizzleFilter = new Tone.Filter(1500, "highpass").connect(this.channel); this.sizzleGain = new Tone.Gain(0.06).connect(this.sizzleFilter); this.sizzleLfo = new Tone.LFO(0.8, 0.02, 0.11).start().connect(this.sizzleGain.gain); this.sizzle.connect(this.sizzleGain); this.triggerCrackle = (time) => { const bursts = Math.floor(Math.random() * 5) + 3; for (let i = 0; i < bursts; i++) { const t = time + i * (0.05 + Math.random() * 0.05); this.crackleEnv.triggerAttackRelease(0.04, t, 0.55); } }; this.scheduleNext(this.triggerCrackle, 0.12, 0.5); } dispose(){ super.dispose(); this.noise.dispose(); this.crackle.dispose(); this.crackleFilter.dispose(); this.crackleGain.dispose(); this.sizzle.dispose(); this.sizzleFilter.dispose(); this.sizzleGain.dispose(); this.sizzleLfo.dispose(); } }
   class FloorRumble extends BaseSource {
     constructor(opts){
@@ -1858,37 +2082,159 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     }
     dispose(){ super.dispose(); this.kick.dispose(); this.tom.dispose(); this.snare.dispose(); }
   }
-  class StreetAmbience extends BaseSource {
-    constructor(opts){
+  class Keyboard extends BaseSource {
+    constructor(opts) {
       super(opts);
-      this.player = new Tone.Player({ url: "street_01.mp3", loop: true, autostart: false });
-      this.player.connect(this.channel);
-      this.player.playbackRate = 0.96 + Math.random() * 0.08;
-      this.ready = this.player.load("street_01.mp3");
+      // 主鍵盤敲擊：使用較高頻的帶通濾波白噪音模擬機械/薄膜按鍵的清脆「咔噠」聲
+      this.noise = new Tone.Noise("white").start();
+      this.bp = new Tone.Filter({ type: "bandpass", frequency: 2600, Q: 2.2 });
+      this.hp = new Tone.Filter({ type: "highpass", frequency: 900 });
+      this.env = new Tone.AmplitudeEnvelope({ attack: 0.001, decay: 0.022, sustain: 0, release: 0.008 });
+      this.clickGain = new Tone.Gain(1.3).connect(this.channel);
+      this.noise.chain(this.bp, this.hp, this.env, this.clickGain);
+
+      // 輔助低頻：模擬按鍵觸底時鍵盤底座的悶響
+      this.thump = new Tone.MembraneSynth({
+        pitchDecay: 0.015,
+        octaves: 1.5,
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 }
+      });
+      this.thumpGain = new Tone.Gain(0.35).connect(this.channel);
+      this.thump.connect(this.thumpGain);
+      this.lastScheduledTime = 0;
+
+      this.triggerType = (time) => {
+        // 提高每次打字連擊的字數，並縮短字與字之間的間隔
+        const strokes = 6 + Math.floor(Math.random() * 10);
+        const startTime = Math.max(time, this.lastScheduledTime + 0.05);
+        let offset = 0;
+        for (let i = 0; i < strokes; i++) {
+          const t = startTime + offset;
+          const isSpaceOrEnter = Math.random() < 0.14;
+          const freq = isSpaceOrEnter
+            ? 1400 + Math.random() * 400
+            : 2300 + Math.random() * 1100;
+          const vol = (isSpaceOrEnter ? 0.68 : 0.42) + Math.random() * 0.28;
+
+          this.bp.frequency.setValueAtTime(freq, t);
+          this.env.triggerAttackRelease(isSpaceOrEnter ? 0.028 : 0.018, t, vol);
+          this.thump.triggerAttackRelease(isSpaceOrEnter ? "C2" : "G2", "64n", t, vol * 0.45);
+          this.lastScheduledTime = t;
+
+          // 稍微密集但保留真人打字的微幅停頓與節奏變化
+          offset += isSpaceOrEnter
+            ? 0.14 + Math.random() * 0.16
+            : 0.065 + Math.random() * 0.085;
+        }
+      };
+
+      // 縮短每一段打字之間的休息時間，讓整體更密集
+      this.scheduleNext(this.triggerType, 2.2, 4.2);
     }
-    async setPlaying(on) {
-      if (on) {
-        await this.ready;
-        this.player.start();
-      } else {
-        this.player.stop();
-      }
+    dispose() {
+      super.dispose();
+      this.noise.dispose();
+      this.bp.dispose();
+      this.hp.dispose();
+      this.env.dispose();
+      this.clickGain.dispose();
+      this.thump.dispose();
+      this.thumpGain.dispose();
     }
-    dispose(){ super.dispose(); this.player.dispose(); }
   }
-  class Keyboard extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.bp = new Tone.Filter(600, "bandpass"); this.env = new Tone.AmplitudeEnvelope({ attack: 0.01, decay: 0.05 }).connect(this.channel); this.noise.chain(this.bp, this.env); this.triggerType = (time) => { const strokes = 4 + Math.floor(Math.random() * 4); let offset = 0; for(let i=0; i<strokes; i++) { this.env.triggerAttackRelease(0.03, time + offset, 0.4); offset += 0.2 + Math.random() * 0.15; } }; this.scheduleNext(this.triggerType, 4, 10); } dispose(){ super.dispose(); this.noise.dispose(); } }
-  class Clock extends BaseSource { constructor(opts){ super(opts); this.synth = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.05 } }).connect(this.channel); this.triggerTick = (time) => { this.synth.triggerAttackRelease("C4", "32n", time, 0.1); this.synth.triggerAttackRelease("C3", "32n", time + 1, 0.05); }; this.scheduleNext(this.triggerTick, 2, 2); } dispose(){ super.dispose(); this.synth.dispose(); } }
-  class Chimes extends BaseSource { constructor(opts){ super(opts); this.synth = new Tone.PolySynth(Tone.Synth).connect(this.channel); this.triggerChime = (time) => { const count = Math.floor(Math.random() * 2) + 2; const base = 850 + Math.random() * 500; for (let i = 0; i < count; i++) { const t = time + i * (0.08 + Math.random() * 0.08); const freq = base * (1 + Math.random() * 1.2); this.synth.triggerAttackRelease(freq, 0.4, t, 0.3); } }; this.scheduleNext(this.triggerChime, 2, 8); } dispose(){ super.dispose(); this.synth.dispose(); } }
+  class PaperPages extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("pink").start();
+      this.filter = new Tone.Filter({ type: "bandpass", frequency: 1350, Q: 0.75 });
+      this.env = new Tone.AmplitudeEnvelope({ attack: 0.16, decay: 0.55, sustain: 0.08, release: 0.8 }).connect(this.channel);
+      this.noise.chain(this.filter, this.env);
+      this.turnPage = (time) => {
+        const duration = 1.1 + Math.random() * 1.3;
+        const start = 650 + Math.random() * 500;
+        this.panner.pan.setValueAtTime(Math.random() * 1.2 - 0.6, time);
+        this.filter.frequency.setValueAtTime(start, time);
+        this.filter.frequency.linearRampToValueAtTime(2600 + Math.random() * 900, time + duration * 0.35);
+        this.filter.frequency.exponentialRampToValueAtTime(700, time + duration);
+        this.env.triggerAttackRelease(duration, time, 0.25 + Math.random() * 0.12);
+      };
+      this.scheduleNext(this.turnPage, 7, 15);
+    }
+    dispose(){ super.dispose(); this.noise.dispose(); this.filter.dispose(); this.env.dispose(); }
+  }
+  class PencilWriting extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("white").start();
+      this.filter = new Tone.Filter({ type: "bandpass", frequency: 3200, Q: 2.2 });
+      this.env = new Tone.AmplitudeEnvelope({ attack: 0.008, decay: 0.08, sustain: 0, release: 0.025 }).connect(this.channel);
+      this.noise.chain(this.filter, this.env);
+      this.write = (time) => {
+        const strokes = 3 + Math.floor(Math.random() * 5);
+        let offset = 0;
+        for (let i = 0; i < strokes; i++) {
+          const t = time + offset;
+          const duration = 0.12 + Math.random() * 0.34;
+          this.filter.frequency.setValueAtTime(1900 + Math.random() * 2500, t);
+          this.panner.pan.setValueAtTime(Math.random() * 1.2 - 0.6, t);
+          this.env.triggerAttackRelease(duration, t, 0.12 + Math.random() * 0.16);
+          offset += duration + 0.08 + Math.random() * 0.2;
+        }
+      };
+      this.scheduleNext(this.write, 5, 11);
+    }
+    dispose(){ super.dispose(); this.noise.dispose(); this.filter.dispose(); this.env.dispose(); }
+  }
+  class TeaCup extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.synth = new Tone.MetalSynth({ frequency: 720, envelope: { attack: 0.001, decay: 0.22, release: 0.16 }, harmonicity: 4.2, modulationIndex: 7, resonance: 1800, octaves: 0.7 }).connect(this.channel);
+      this.tapCup = (time) => {
+        const base = 620 + Math.random() * 260;
+        this.panner.pan.setValueAtTime(Math.random() * 1.2 - 0.6, time);
+        this.synth.frequency.setValueAtTime(base, time);
+        this.synth.triggerAttackRelease("16n", time, 0.12 + Math.random() * 0.12);
+        if (Math.random() > 0.55) this.synth.triggerAttackRelease("16n", time + 0.18, 0.08);
+      };
+      this.scheduleNext(this.tapCup, 9, 19);
+    }
+    dispose(){ super.dispose(); this.synth.dispose(); }
+  }
+  // 4. Clock（時鐘）：改為乾澀短促的木質/機械「喀—答—」雙音調高通脈衝，與金屬鈴聲徹底區分
+  class Clock extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("white").start();
+      this.hpTick = new Tone.Filter({ type: "bandpass", frequency: 2400, Q: 6 });
+      this.env = new Tone.AmplitudeEnvelope({ attack: 0.001, decay: 0.018, sustain: 0, release: 0.005 });
+      this.gain = new Tone.Gain(1.8).connect(this.channel);
+      this.noise.chain(this.hpTick, this.env, this.gain);
+
+      this.triggerTick = (time) => {
+        this.hpTick.frequency.setValueAtTime(2600, time);
+        this.env.triggerAttackRelease(0.012, time, 0.75);
+        this.hpTick.frequency.setValueAtTime(1950, time + 0.5);
+        this.env.triggerAttackRelease(0.012, time + 0.5, 0.48);
+      };
+      this.scheduleNext(this.triggerTick, 1, 1);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose();
+      this.hpTick.dispose();
+      this.env.dispose();
+      this.gain.dispose();
+    }
+  }
+  class Chimes extends BaseSource { constructor(opts){ super(opts); this.synth = new Tone.PolySynth(Tone.Synth).connect(this.channel); this.triggerChime = (time) => { const count = Math.floor(Math.random() * 2) + 2; const base = 850 + Math.random() * 500; for (let i = 0; i < count; i++) { const t = time + i * (0.08 + Math.random() * 0.08); const freq = base * (1 + Math.random() * 1.2); this.synth.triggerAttackRelease(freq, 0.4, t, 0.35); } }; this.scheduleNext(this.triggerChime, 2, 8); } dispose(){ super.dispose(); this.synth.dispose(); } }
   class Airplane extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.bp = new Tone.Filter(120, "bandpass"); this.env = new Tone.AmplitudeEnvelope({ attack: 3, decay: 4, sustain: 0.6, release: 5 }).connect(this.channel); this.noise.chain(this.bp, this.env); this.triggerFly = (time) => { const dur = 12 + Math.random() * 6; this.bp.frequency.setValueAtTime(120, time); this.bp.frequency.linearRampToValueAtTime(520, time + dur * 0.6); this.bp.frequency.linearRampToValueAtTime(180, time + dur); this.env.triggerAttackRelease(dur, time, 0.65); }; this.scheduleNext(this.triggerFly, 30, 60); } dispose(){ super.dispose(); this.noise.dispose(); } }
   class Helicopter extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.lp = new Tone.Filter(220); this.trem = new Tone.Tremolo(9, 0.85).start(); this.env = new Tone.AmplitudeEnvelope({ attack: 1.2, release: 6 }).connect(this.channel); this.noise.chain(this.lp, this.trem, this.env); this.thump = new Tone.Oscillator(90, "sine").start(); this.thumpEnv = new Tone.AmplitudeEnvelope({ attack: 0.01, decay: 0.08, sustain: 0 }).connect(this.channel); this.thump.connect(this.thumpEnv); this.triggerFly = (time) => { this.env.triggerAttackRelease(11, time, 0.65); const hits = 26 + Math.floor(Math.random() * 10); for (let i = 0; i < hits; i++) { const t = time + i * 0.18; this.thumpEnv.triggerAttackRelease(0.05, t, 0.45); } }; this.scheduleNext(this.triggerFly, 28, 55); } dispose(){ super.dispose(); this.noise.dispose(); this.thump.dispose(); this.thumpEnv.dispose(); } }
-
-  // 動態點綴音色
   class DoorChime extends BaseSource {
     constructor(opts){
       super(opts);
-      this.synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 0.6, sustain: 0.35, release: 1.2 } }).connect(this.channel);
+      this.synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 0.6, sustain: 0.35, release: 1.2 } });
       this.filter = new Tone.Filter({ type: "lowpass", frequency: 2200, Q: 1.2 }).connect(this.channel);
-      this.synth.disconnect();
       this.synth.connect(this.filter);
       this.lfo = new Tone.LFO(0.6, 1600, 2600).start().connect(this.filter.frequency);
       this.triggerChime = (time) => {
@@ -1942,8 +2288,6 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     }
     dispose(){ super.dispose(); this.noise.dispose(); this.bp.dispose(); this.env.dispose(); }
   }
-  
-  // 優化後的施工聲：低沉的Square波敲擊 + 粉紅噪音的揚塵感
   class Construction extends BaseSource { 
     constructor(opts){ 
       super(opts); 
@@ -1964,11 +2308,48 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     } 
     dispose(){ super.dispose(); this.membrane.dispose(); this.noise.dispose(); this.noiseEnv.dispose(); this.noiseFilter.dispose(); } 
   }
-  
-  class Siren extends BaseSource { constructor(opts){ super(opts); this.osc = new Tone.Oscillator(400, "sine").start(); this.env = new Tone.AmplitudeEnvelope({ attack: 2, release: 3 }).connect(this.channel); this.osc.connect(this.env); this.triggerSiren = (time) => { this.osc.frequency.setValueAtTime(400, time); this.osc.frequency.linearRampToValueAtTime(600, time + 1.5); this.env.triggerAttackRelease(4, time, 0.2); }; this.scheduleNext(this.triggerSiren, 20, 50); } dispose(){ super.dispose(); this.osc.dispose(); } }
+  class Siren extends BaseSource { constructor(opts){ super(opts); this.osc = new Tone.Oscillator(400, "sine").start(); this.env = new Tone.AmplitudeEnvelope({ attack: 2, release: 3 }).connect(this.channel); this.osc.connect(this.env); this.triggerSiren = (time) => { this.osc.frequency.setValueAtTime(400, time); this.osc.frequency.linearRampToValueAtTime(600, time + 1.5); this.env.triggerAttackRelease(4, time, 0.25); }; this.scheduleNext(this.triggerSiren, 20, 50); } dispose(){ super.dispose(); this.osc.dispose(); } }
   class Subway extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.lp = new Tone.Filter(300); this.env = new Tone.AmplitudeEnvelope({ attack: 3, release: 4 }).connect(this.channel); this.noise.chain(this.lp, this.env); this.triggerSubway = (time) => this.env.triggerAttackRelease(6, time, 0.5); this.scheduleNext(this.triggerSubway, 25, 60); } dispose(){ super.dispose(); this.noise.dispose(); } }
-  class AC extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.lp = new Tone.Filter(200).connect(this.channel); this.noise.connect(this.lp); } dispose(){ super.dispose(); this.noise.dispose(); } }
-  class Fan extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.lp = new Tone.Filter(500); this.trem = new Tone.Tremolo(0.5, 0.5).start().connect(this.channel); this.noise.chain(this.lp, this.trem); } dispose(){ super.dispose(); this.noise.dispose(); } }
+  class AC extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("pink").start();
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 260, Q: 0.5 });
+      this.bodyGain = new Tone.Gain(0.72).connect(this.channel);
+      this.noise.chain(this.lp, this.bodyGain);
+      this.hum = new Tone.Oscillator(60, "sine").start();
+      this.hum2 = new Tone.Oscillator(120.3, "sine").start();
+      this.humGain = new Tone.Gain(0.055).connect(this.channel);
+      this.hum2Gain = new Tone.Gain(0.018).connect(this.channel);
+      this.hum.connect(this.humGain); this.hum2.connect(this.hum2Gain);
+      this.drift = new Tone.LFO(0.045, 225, 285).start().connect(this.lp.frequency);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose(); this.lp.dispose(); this.bodyGain.dispose();
+      this.hum.dispose(); this.hum2.dispose(); this.humGain.dispose(); this.hum2Gain.dispose(); this.drift.dispose();
+    }
+  }
+  class Fan extends BaseSource {
+    constructor(opts) {
+      super(opts);
+      this.noise = new Tone.Noise("pink").start();
+      this.lp = new Tone.Filter({ type: "lowpass", frequency: 620, Q: 0.45 });
+      this.trem = new Tone.Tremolo(0.42, 0.22).start();
+      this.fanGain = new Tone.Gain(0.58).connect(this.channel);
+      this.noise.chain(this.lp, this.trem, this.fanGain);
+      this.motor = new Tone.Oscillator(58, "sine").start();
+      this.motorGain = new Tone.Gain(0.045).connect(this.channel);
+      this.motor.connect(this.motorGain);
+      this.speedDrift = new Tone.LFO({ frequency: 0.06, min: 0.36, max: 0.5 }).start().connect(this.trem.frequency);
+      this.filterDrift = new Tone.LFO({ frequency: 0.08, min: 480, max: 720 }).start().connect(this.lp.frequency);
+    }
+    dispose() {
+      super.dispose();
+      this.noise.dispose(); this.lp.dispose(); this.trem.dispose(); this.fanGain.dispose();
+      this.motor.dispose(); this.motorGain.dispose(); this.speedDrift.dispose(); this.filterDrift.dispose();
+    }
+  }
   class Vinyl extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("brown").start(); this.lp = new Tone.Filter(800).connect(this.channel); this.noise.connect(this.lp); this.crackle = new Tone.Noise("white").start(); this.crackleFilter = new Tone.Filter(3200, "lowpass").connect(this.channel); this.crackleGain = new Tone.Gain(0.16).connect(this.crackleFilter); this.crackleEnv = new Tone.AmplitudeEnvelope({ attack: 0.001, decay: 0.012, sustain: 0 }).connect(this.crackleGain); this.crackle.connect(this.crackleEnv); this.triggerPop = (time) => { const pops = Math.floor(Math.random() * 3) + 2; for (let i = 0; i < pops; i++) { const t = time + i * (0.03 + Math.random() * 0.03); this.crackleEnv.triggerAttackRelease(0.01, t, 0.25 + Math.random() * 0.2); } }; this.scheduleNext(this.triggerPop, 0.12, 0.6); } dispose(){ super.dispose(); this.noise.dispose(); this.crackle.dispose(); this.crackleFilter.dispose(); this.crackleGain.dispose(); } }
   class Frogs extends BaseSource {
     constructor(opts) {
@@ -1993,218 +2374,117 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       };
       this.scheduleNext(this.triggerCroak, 0.9, 4);
     }
-    dispose(){ super.dispose(); this.noise.dispose(); this.bp.dispose(); this.env.dispose(); this.gain.dispose(); }
+    dispose() {
+      super.dispose();
+      this.noise.dispose();
+      this.bp.dispose();
+      this.env.dispose();
+      this.gain.dispose();
+    }
   }
-  
-  // 優化後的狗吠聲：Sawtooth 頻率快速下滑 + 呼吸噪音
-  class Dogs extends BaseSource {
-    constructor(opts){
+  // 5. Bicycle（單車鈴聲）：做出連續兩聲清脆、帶有亮麗餘韻的「叮鈴——叮鈴」雙音
+  class Bicycle extends BaseSource {
+    constructor(opts) {
       super(opts);
-      this.player = new Tone.Player({ url: "Dogs.mp3", loop: false, autostart: false });
-      this.player.connect(this.channel);
-      this.ready = this.player.load("Dogs.mp3");
-      this.triggerBark = async (time) => {
-        await this.ready;
-        if (!this.active || !this.player.buffer || !this.player.buffer.loaded) return;
+      this.bell = new Tone.MetalSynth({
+        frequency: 1180,
+        envelope: { attack: 0.001, decay: 0.42, release: 0.18 },
+        harmonicity: 5.1,
+        modulationIndex: 18,
+        resonance: 3800,
+        octaves: 1.2
+      }).connect(this.channel);
+
+      this.triggerBell = (time) => {
         this.panner.pan.cancelScheduledValues(time);
         this.panner.pan.setValueAtTime((Math.random() * 1.4) - 0.7, time);
-        this.player.playbackRate = 0.92 + Math.random() * 0.16;
-        this.player.start(time);
+        this.bell.triggerAttackRelease("E6", 0.38, time, 0.45);
+        this.bell.triggerAttackRelease("G6", 0.45, time + 0.14, 0.5);
       };
-      this.ready.then(() => {
-        if (this.active) this.scheduleNext(this.triggerBark, 8, 20);
-      });
+      this.scheduleNext(this.triggerBell, 8, 18);
     }
-    dispose(){ super.dispose(); this.player.dispose(); }
+    dispose() { super.dispose(); this.bell.dispose(); }
   }
-  
-  class Bicycle extends BaseSource { constructor(opts){ super(opts); this.synth = new Tone.MetalSynth().connect(this.channel); this.triggerBell = (time) => { const hits = 4 + Math.floor(Math.random() * 2); for (let i = 0; i < hits; i++) { const t = time + i * (0.12 + Math.random() * 0.08); this.synth.triggerAttackRelease("C5", "16n", t, 0.25 + Math.random() * 0.2); } }; this.scheduleNext(this.triggerBell, 12, 30); } dispose(){ super.dispose(); this.synth.dispose(); } }
   class RainOnTin extends BaseSource { constructor(opts){ super(opts); this.noise = new Tone.Noise("pink").start(); this.bp = new Tone.Filter(2500, "bandpass").connect(this.channel); this.noise.connect(this.bp); } dispose(){ super.dispose(); this.noise.dispose(); } }
 
-  /* ===== 4. 音色庫總覽 ===== */
+  /* ===== 4. 音色庫總覽（包含中文輔助名稱供任務辨識與顯示） ===== */
   const SOURCE_REGISTRY = {
-    wind: { cls: Wind, title: "WIND", vol: [0.35, 0.8], category: "atmosphere", label: "Urban Hum" },
-    rain: { cls: Rain, title: "RAIN", vol: [0.45, 0.9], category: "atmosphere", label: "Rain Veil" },
-    birds: { cls: Birds, title: "BIRDS", vol: [0.45, 0.9], category: "activity", label: "Sky Chirp" },
-    waves: { cls: Waves, title: "WAVES", vol: [0.45, 0.8], category: "atmosphere", label: "Wave Drift" },
-    insects: { cls: Insects, title: "INSECTS", vol: [0.3, 0.7], category: "activity", label: "Night Grain" },
-    train: { cls: Train, title: "TRAIN", vol: [0.45, 0.9], category: "infrastructure", label: "Rail Rhythm" },
-    horn: { cls: TrafficHorn, title: "TRAFFIC", vol: [0.4, 0.7], category: "infrastructure", label: "Signal Pulse" },
-    footsteps: { cls: Footsteps, title: "STEPS", vol: [0.7, 1.0], category: "activity", label: "Street Steps" },
-    crowd: { cls: Crowd, title: "CROWD", vol: [0.55, 1.0], category: "activity", label: "Crowd Grain" },
-    street: { cls: StreetAmbience, title: "STREET BED", vol: [0.45, 0.9], category: "infrastructure", label: "Street Bed" },
-    drone: { cls: CityDrone, title: "DRONE", vol: [0.55, 1.0], category: "atmosphere", label: "City Drone" },
-    events: { cls: CityEvents, title: "EVENTS", vol: [0.6, 1.0], category: "activity", label: "City Spark" },
-    neon: { cls: NeonFlicker, title: "NEON", vol: [0.35, 0.7], category: "infrastructure", label: "Neon Flicker" },
-    carpass: { cls: DistantCar, title: "DISTANT CAR", vol: [0.35, 0.7], category: "infrastructure", label: "Distant Car" },
-    thunder: { cls: Thunder, title: "THUNDER", vol: [0.45, 0.95], category: "atmosphere", label: "Thunder Roll" },
-    river: { cls: River, title: "RIVER", vol: [0.45, 0.8], category: "atmosphere", label: "River Flow" },
-    leaves: { cls: Leaves, title: "LEAVES", vol: [0.35, 0.7], category: "atmosphere", label: "Leaf Drift" },
-    fire: { cls: Fire, title: "FIRE", vol: [0.45, 0.9], category: "atmosphere", label: "Ember Hiss" },
-    floorrumble: { cls: FloorRumble, title: "FLOOR NOISE", vol: [0.45, 0.8], category: "infrastructure", label: "Floor Noise" },
-    basement: { cls: BasementEcho, title: "BASEMENT ECHO", vol: [0.4, 0.75], category: "infrastructure", label: "Basement Echo" },
-    gridhum: { cls: GridHum, title: "POWER HUM", vol: [0.35, 0.7], category: "infrastructure", label: "Power Hum" },
-    kicktex: { cls: KickTexture, title: "DISTANT PARTY", vol: [0.35, 0.7], category: "infrastructure", label: "Distant Party" },
-    keyboard: { cls: Keyboard, title: "TYPING", vol: [0.35, 0.7], category: "activity", label: "Key Rhythm" },
-    clock: { cls: Clock, title: "CLOCK", vol: [0.35, 0.7], category: "infrastructure", label: "Clock Pulse" },
-    chimes: { cls: Chimes, title: "CHIMES", vol: [0.4, 0.75], category: "activity", label: "Chime Air" },
-    doorchime: { cls: DoorChime, title: "DOOR CHIME", vol: [0.35, 0.7], category: "activity", label: "Door Chime" },
-    airplane: { cls: Airplane, title: "AIRPLANE", vol: [0.45, 0.9], category: "infrastructure", label: "Air Route" },
-    helicopter: { cls: Helicopter, title: "CHOPPER", vol: [0.4, 0.75], category: "infrastructure", label: "Rotor Sweep" },
-    construction: { cls: Construction, title: "CONSTRUCT", vol: [0.45, 0.9], category: "infrastructure", label: "Build Pulse" },
-    siren: { cls: Siren, title: "SIREN", vol: [0.4, 0.7], category: "infrastructure", label: "Alert Arc" },
-    subway: { cls: Subway, title: "SUBWAY", vol: [0.55, 1.0], category: "infrastructure", label: "Subway Rumble" },
-    ac: { cls: AC, title: "AC HUM", vol: [0.4, 0.7], category: "atmosphere", label: "Air Hum" },
-    fan: { cls: Fan, title: "FAN", vol: [0.4, 0.7], category: "atmosphere", label: "Fan Drift" },
-    vinyl: { cls: Vinyl, title: "VINYL", vol: [0.3, 0.6], category: "atmosphere", label: "Vinyl Dust" },
-    frogs: { cls: Frogs, title: "FROGS", vol: [0.5, 0.9], category: "activity", label: "Pond Pulse" },
-    dogs: { cls: Dogs, title: "DOGS", vol: [0.35, 0.7], category: "activity", label: "Bark Echo" },
-    bicycle: { cls: Bicycle, title: "BICYCLE", vol: [0.4, 0.7], category: "infrastructure", label: "Wheel Ring" },
-    raintin: { cls: RainOnTin, title: "TIN RAIN", vol: [0.45, 0.9], category: "atmosphere", label: "Tin Rain" },
-    street01: { cls: street01, title: "street01", vol: [0.45, 0.9], category: "atmosphere", label: "street01" },
-    gym01: { cls: gym01, title: "gym01", vol: [0.45, 0.9], category: "infrastructure", label: "gym01" },
-    kitchen01: { cls: kitchen01, title: "KITCHEN", vol: [0.45, 0.9], category: "activity", label: "Kitchen Room" },
-    farm01: { cls: farm01, title: "FARM", vol: [0.45, 0.9], category: "atmosphere", label: "Farm Field" },
-    musicclassroom01: { cls: musicclassroom01, title: "MUSIC CLASSROOM", vol: [0.45, 0.9], category: "activity", label: "Music Classroom" },
-    musicclassroom02: { cls: musicclassroom02, title: "MUSIC CLASSROOM", vol: [0.45, 0.9], category: "activity", label: "Music Classroom" },
-    musicclassroom03: { cls: musicclassroom03, title: "MUSIC CLASSROOM", vol: [0.45, 0.9], category: "activity", label: "Music Classroom" },
-    pianoFromAlley01: { cls: pianoFromAlley01, title: "PIANO ALLEY", vol: [0.45, 0.9], category: "atmosphere", label: "Piano Alley" },
-    pianoFromAlley02: { cls: pianoFromAlley02, title: "PIANO ALLEY", vol: [0.45, 0.9], category: "atmosphere", label: "Piano Alley" },
-    pianoFromAlley03: { cls: pianoFromAlley03, title: "PIANO ALLEY", vol: [0.45, 0.9], category: "atmosphere", label: "Piano Alley" },
-    park01: { cls: park01, title: "PARK", vol: [0.45, 0.9], category: "atmosphere", label: "Park" }
+    wind: { cls: Wind, title: "WIND", zh: "微風", vol: [0.45, 0.85], category: "atmosphere", label: "Urban Hum", synthOnly: true },
+    rain: { cls: Rain, title: "RAIN", zh: "雨聲", vol: [0.55, 0.9], category: "atmosphere", label: "Rain Veil", synthOnly: true },
+    birds: { cls: Birds, title: "BIRDS", zh: "鳥鳴", vol: [0.6, 0.95], category: "activity", label: "Sky Chirp", synthOnly: true },
+    waves: { cls: Waves, title: "WAVES", zh: "海浪", vol: [0.55, 0.85], category: "atmosphere", label: "Wave Drift", synthOnly: true },
+    insects: { cls: Insects, title: "INSECTS", zh: "蟲鳴", vol: [0.45, 0.8], category: "activity", label: "Night Grain", synthOnly: true },
+    train: { cls: Train, title: "TRAIN", zh: "列車", vol: [0.55, 0.9], category: "infrastructure", label: "Rail Rhythm", synthOnly: true },
+    horn: { cls: TrafficHorn, title: "TRAFFIC", zh: "車流喇叭", vol: [0.5, 0.85], category: "infrastructure", label: "Signal Pulse", synthOnly: true },
+    footsteps: { cls: Footsteps, title: "STEPS", zh: "腳步聲", vol: [0.75, 1.0], category: "activity", label: "Street Steps", synthOnly: true },
+    crowd: { cls: Crowd, title: "CROWD", zh: "人群聲", vol: [0.55, 1.0], category: "activity", label: "Crowd Grain" },
+    drone: { cls: CityDrone, title: "DRONE", zh: "城市低頻", vol: [0.55, 1.0], category: "atmosphere", label: "City Drone", synthOnly: true },
+    events: { cls: CityEvents, title: "EVENTS", zh: "和弦光點", vol: [0.6, 1.0], category: "activity", label: "City Spark", synthOnly: true },
+    neon: { cls: NeonFlicker, title: "NEON", zh: "霓虹電流", vol: [0.5, 0.85], category: "infrastructure", label: "Neon Flicker", synthOnly: true },
+    carpass: { cls: DistantCar, title: "DISTANT CAR", zh: "遠方車聲", vol: [0.45, 0.8], category: "infrastructure", label: "Distant Car", synthOnly: true },
+    thunder: { cls: Thunder, title: "THUNDER", zh: "雷聲", vol: [0.55, 0.95], category: "atmosphere", label: "Thunder Roll", synthOnly: true },
+    river: { cls: River, title: "RIVER", zh: "溪流", vol: [0.5, 0.85], category: "atmosphere", label: "River Flow", synthOnly: true },
+    leaves: { cls: Leaves, title: "LEAVES", zh: "樹葉沙沙", vol: [0.45, 0.8], category: "atmosphere", label: "Leaf Drift", synthOnly: true },
+    fire: { cls: Fire, title: "FIRE", zh: "營火劈啪", vol: [0.55, 0.95], category: "atmosphere", label: "Ember Hiss", synthOnly: true },
+    floorrumble: { cls: FloorRumble, title: "FLOOR NOISE", zh: "樓板震動", vol: [0.5, 0.85], category: "infrastructure", label: "Floor Noise", synthOnly: true },
+    basement: { cls: BasementEcho, title: "BASEMENT ECHO", zh: "地下室回響", vol: [0.45, 0.8], category: "infrastructure", label: "Basement Echo", synthOnly: true },
+    gridhum: { cls: GridHum, title: "POWER HUM", zh: "電力嗡鳴", vol: [0.45, 0.8], category: "infrastructure", label: "Power Hum", synthOnly: true },
+    kicktex: { cls: KickTexture, title: "DISTANT PARTY", zh: "遠處派對鼓聲", vol: [0.5, 0.85], category: "infrastructure", label: "Distant Party", synthOnly: true },
+    keyboard: { cls: Keyboard, title: "TYPING", zh: "鍵盤打字", vol: [0.42, 0.72], category: "activity", label: "Soft Key Rhythm", synthOnly: true },
+    paper: { cls: PaperPages, title: "PAPER", zh: "翻動書頁", vol: [0.42, 0.7], category: "activity", label: "Page Turning", synthOnly: true },
+    pencil: { cls: PencilWriting, title: "PENCIL", zh: "鉛筆書寫", vol: [0.38, 0.68], category: "activity", label: "Pencil on Paper", synthOnly: true },
+    teacup: { cls: TeaCup, title: "TEA CUP", zh: "茶杯輕碰", vol: [0.32, 0.58], category: "activity", label: "Quiet Tea Time", synthOnly: true },
+    clock: { cls: Clock, title: "CLOCK", zh: "時鐘滴答", vol: [0.5, 0.85], category: "infrastructure", label: "Clock Pulse", synthOnly: true },
+    chimes: { cls: Chimes, title: "CHIMES", zh: "風鈴", vol: [0.55, 0.85], category: "activity", label: "Chime Air", synthOnly: true },
+    doorchime: { cls: DoorChime, title: "DOOR CHIME", zh: "門鈴", vol: [0.5, 0.85], category: "activity", label: "Door Chime", synthOnly: true },
+    airplane: { cls: Airplane, title: "AIRPLANE", zh: "飛機掠過", vol: [0.5, 0.9], category: "infrastructure", label: "Air Route", synthOnly: true },
+    helicopter: { cls: Helicopter, title: "CHOPPER", zh: "直升機", vol: [0.5, 0.85], category: "infrastructure", label: "Rotor Sweep", synthOnly: true },
+    construction: { cls: Construction, title: "CONSTRUCT", zh: "施工敲擊", vol: [0.55, 0.9], category: "infrastructure", label: "Build Pulse", synthOnly: true },
+    siren: { cls: Siren, title: "SIREN", zh: "警笛", vol: [0.5, 0.8], category: "infrastructure", label: "Alert Arc", synthOnly: true },
+    subway: { cls: Subway, title: "SUBWAY", zh: "地鐵", vol: [0.55, 1.0], category: "infrastructure", label: "Subway Rumble", synthOnly: true },
+    ac: { cls: AC, title: "AC HUM", zh: "冷氣運轉", vol: [0.45, 0.8], category: "atmosphere", label: "Air Hum", synthOnly: true },
+    fan: { cls: Fan, title: "FAN", zh: "電風扇", vol: [0.45, 0.8], category: "atmosphere", label: "Fan Drift", synthOnly: true },
+    vinyl: { cls: Vinyl, title: "VINYL", zh: "黑膠炒豆聲", vol: [0.45, 0.75], category: "atmosphere", label: "Vinyl Dust", synthOnly: true },
+    frogs: { cls: Frogs, title: "FROGS", zh: "蛙鳴", vol: [0.6, 0.95], category: "activity", label: "Pond Pulse", synthOnly: true },
+    bicycle: { cls: Bicycle, title: "BICYCLE", zh: "單車鈴聲", vol: [0.5, 0.85], category: "infrastructure", label: "Wheel Ring", synthOnly: true },
+    raintin: { cls: RainOnTin, title: "TIN RAIN", zh: "鐵皮雨聲", vol: [0.55, 0.9], category: "atmosphere", label: "Tin Rain", synthOnly: true },
+    gym01: { cls: gym01, title: "GYM 01", zh: "健身房", vol: [0.45, 0.9], category: "infrastructure", label: "gym01" },
+    park01: { cls: park01, title: "PARK", zh: "公園", vol: [0.45, 0.9], category: "atmosphere", label: "Park" }
   };
+
+  // 睡眠主題先精選原有音源，不必重做音訊合成類別；較突兀的警笛、施工、喇叭等不放進主要選單。
+  const SLEEP_SOUND_KEYS = [
+    "rain", "wind", "waves", "insects", "river", "leaves", "fire", "thunder",
+    "ac", "fan", "vinyl", "drone", "clock", "chimes", "frogs", "birds",
+    "keyboard", "paper", "pencil", "teacup", "carpass", "train", "subway", "gridhum", "basement",
+    "raintin", "crowd", "gym01", "park01"
+  ];
+
   let CATEGORY_KEYS = {};
   function rebuildCategoryKeys() {
+    const availableKeys = SLEEP_SOUND_KEYS.filter(k => SOURCE_REGISTRY[k]);
     CATEGORY_KEYS = {
-      atmosphere: Object.keys(SOURCE_REGISTRY).filter(k => SOURCE_REGISTRY[k].category === "atmosphere"),
-      activity: Object.keys(SOURCE_REGISTRY).filter(k => SOURCE_REGISTRY[k].category === "activity"),
-      infrastructure: Object.keys(SOURCE_REGISTRY).filter(k => SOURCE_REGISTRY[k].category === "infrastructure")
+      atmosphere: availableKeys.filter(k => SOURCE_REGISTRY[k].category === "atmosphere"),
+      activity: availableKeys.filter(k => SOURCE_REGISTRY[k].category === "activity"),
+      infrastructure: availableKeys.filter(k => SOURCE_REGISTRY[k].category === "infrastructure")
     };
   }
   rebuildCategoryKeys();
 
-  const GROWTH_STORAGE_KEY = "sound-bricks-growth-v1";
+  /* ===== 5. 狀態與完全解鎖邏輯 ===== */
   const CATEGORY_ORDER = ["atmosphere", "activity", "infrastructure"];
-  const CATEGORY_START_UNLOCKED = 6;
-  const CATEGORY_UNLOCK_BASE = 8;
-  const CATEGORY_UNLOCK_STEP = 6;
-  const GROWTH_TICK_MS = 2400;
-  const LISTEN_EMA_DECAY = 0.82;
-  const GROWTH_MESSAGES = {
-    atmosphere: [
-      "A new atmosphere entered the city.",
-      "The city learned a new texture.",
-      "A distant air appeared tonight."
-    ],
-    activity: [
-      "A new rhythm arrived in the city.",
-      "The city learned a new movement.",
-      "Something small began to happen again."
-    ],
-    infrastructure: [
-      "A new structure was heard in the dark.",
-      "The city learned a new support.",
-      "A far-off frame quietly appeared."
-    ]
-  };
-  const GROWTH_GLOW = {
-    atmosphere: "rgba(240,230,210,0.18)",
-    activity: "rgba(217,92,20,0.16)",
-    infrastructure: "rgba(42,92,90,0.18)"
-  };
-  let categoryEnergy = {
-    atmosphere: 0,
-    activity: 0,
-    infrastructure: 0
-  };
-  let categoryUnlockedCount = {
-    atmosphere: 0,
-    activity: 0,
-    infrastructure: 0
-  };
-  let categoryListenMomentum = {
-    atmosphere: 0,
-    activity: 0,
-    infrastructure: 0
-  };
-  let categoryWaveVisualProgress = {
-    atmosphere: 0,
-    activity: 0,
-    infrastructure: 0
-  };
-  let categoryWaveResetUntil = {
-    atmosphere: 0,
-    activity: 0,
-    infrastructure: 0
-  };
-  let staySession = {
-    startedAt: 0,
-    microPhase: Math.random() * Math.PI * 2,
-    nextWhisperAt: 0,
-    whisperIndex: 0
-  };
-  const STAY_WHISPERS = {
-    atmosphere: [
-      "The air is settling in.",
-      "A quieter layer is forming.",
-      "The atmosphere is deepening."
-    ],
-    activity: [
-      "The city keeps moving softly.",
-      "A small rhythm is holding.",
-      "Something active is staying."
-    ],
-    infrastructure: [
-      "The structure is becoming steadier.",
-      "The frame is holding its shape.",
-      "A quieter support is growing."
-    ],
-    general: [
-      "The city is still listening.",
-      "Stay a little longer.",
-      "Something quiet is unfolding."
-    ]
-  };
-  let growthPulse = {
-    category: null,
-    until: 0
-  };
-  let growthTickHandle = null;
   let statusRestoreHandle = null;
   let statusToken = 0;
   let persistentStatus = {
-    text: "TAP THE EAR TO ADD A BRICK",
+    text: "TAP THE EAR TO BUILD A QUIETER NIGHT",
     color: null
   };
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  const totalEnergy = () => CATEGORY_ORDER.reduce((sum, category) => sum + (categoryEnergy[category] || 0), 0);
-  function getCategoryKeys(category) {
-    return CATEGORY_KEYS[category] || [];
+
+  // 所有音源皆預設完全解鎖，無時間等待機制
+  function isSourceUnlocked() {
+    return true;
   }
-  function getUnlockedCount(category) {
-    const keys = getCategoryKeys(category);
-    return clamp(categoryUnlockedCount[category] || 0, 0, keys.length);
-  }
-  function getSourceCategory(key) {
-    if (key === "random" || key === "upload") return null;
-    const reg = SOURCE_REGISTRY[key];
-    return reg ? reg.category : null;
-  }
-  function getUnlockThreshold(category) {
-    const unlocked = getUnlockedCount(category);
-    const stepIndex = Math.max(0, unlocked - CATEGORY_START_UNLOCKED);
-    return CATEGORY_UNLOCK_BASE + stepIndex * CATEGORY_UNLOCK_STEP;
-  }
-  function isSourceUnlocked(key) {
-    if (key === "random" || key === "upload") return true;
-    if (key.startsWith("custom_")) return true;
-    const category = getSourceCategory(key);
-    if (!category) return true;
-    const keys = getCategoryKeys(category);
-    const index = keys.indexOf(key);
-    if (index < 0) return true;
-    return index < getUnlockedCount(category);
-  }
+
   function applyStatus(text, color = null, opacity = 1) {
     statusText.textContent = text;
     statusText.style.color = color || "var(--accent)";
@@ -2234,194 +2514,8 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       applyStatus(fallback.text, fallback.color, 1);
     }, duration);
   }
-  function syncSourceCardState(card, key) {
-    const unlocked = isSourceUnlocked(key);
-    card.classList.toggle("locked", !unlocked);
-    card.dataset.locked = unlocked ? "false" : "true";
-    card.setAttribute("aria-disabled", unlocked ? "false" : "true");
-  }
-  function refreshSourceMenuStates() {
-    if (!sourceMenuStrip) return;
-    sourceMenuStrip.querySelectorAll(".source-menu-card").forEach((card) => {
-      const key = card.dataset.key;
-      if (!key) return;
-      syncSourceCardState(card, key);
-    });
-  }
-  function saveGrowthState() {
-    try {
-      const payload = {
-        version: 1,
-        categoryEnergy,
-        categoryUnlockedCount
-      };
-      localStorage.setItem(GROWTH_STORAGE_KEY, JSON.stringify(payload));
-    } catch (err) {
-      console.warn(err);
-    }
-  }
-  function loadGrowthState() {
-    try {
-      const raw = localStorage.getItem(GROWTH_STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (saved && saved.categoryEnergy) {
-        CATEGORY_ORDER.forEach((category) => {
-          if (typeof saved.categoryEnergy[category] === "number") {
-            categoryEnergy[category] = Math.max(0, saved.categoryEnergy[category]);
-          }
-        });
-      }
-      if (saved && saved.categoryUnlockedCount) {
-        CATEGORY_ORDER.forEach((category) => {
-          const keys = getCategoryKeys(category);
-          const savedCount = typeof saved.categoryUnlockedCount[category] === "number" ? saved.categoryUnlockedCount[category] : CATEGORY_START_UNLOCKED;
-          categoryUnlockedCount[category] = clamp(savedCount, CATEGORY_START_UNLOCKED, keys.length);
-        });
-      }
-    } catch (err) {
-      console.warn(err);
-    }
-  }
-  function pulseGrowthWave(category) {
-    growthPulse.category = category;
-    growthPulse.until = performance.now() + 1600;
-    if (soundWaves) {
-      soundWaves.classList.add("growth-pulse");
-      soundWaves.style.filter = `drop-shadow(0 0 10px ${GROWTH_GLOW[category] || "rgba(244,237,220,0.12)"})`;
-    }
-    setTimeout(() => {
-      if (performance.now() >= growthPulse.until && soundWaves) {
-        soundWaves.classList.remove("growth-pulse");
-        soundWaves.style.filter = "";
-      }
-    }, 1700);
-  }
-  function resetStaySession() {
-    const now = performance.now();
-    staySession.startedAt = now;
-    staySession.microPhase = Math.random() * Math.PI * 2;
-    staySession.whisperIndex = 0;
-    staySession.nextWhisperAt = now + 22000 + Math.random() * 16000;
-  }
-  function getDominantCategory() {
-    let topCategory = null;
-    let topValue = -1;
-    CATEGORY_ORDER.forEach((category) => {
-      const value = categoryEnergy[category] || 0;
-      if (value > topValue) {
-        topValue = value;
-        topCategory = category;
-      }
-    });
-    return topCategory;
-  }
-  function maybeEmitStayWhisper(now) {
-    if (!isAudioPlaying || !engine.instances.length || sourceMenuOpen || recorderState.active) return;
-    if (!staySession.nextWhisperAt || now < staySession.nextWhisperAt) return;
-    const category = getDominantCategory();
-    const pool = STAY_WHISPERS[category] || STAY_WHISPERS.general;
-    const message = pool[staySession.whisperIndex % pool.length];
-    staySession.whisperIndex += 1;
-    showTransientStatus(message, null, 2400);
-    staySession.nextWhisperAt = now + 26000 + Math.random() * 22000;
-  }
-  function maybeUnlockNext(category, sourceKey = null) {
-    const keys = getCategoryKeys(category);
-    const unlocked = getUnlockedCount(category);
-    if (unlocked >= keys.length) return false;
-    const threshold = getUnlockThreshold(category);
-    if (categoryEnergy[category] < threshold) return false;
-    categoryEnergy[category] = Math.max(0, categoryEnergy[category] - threshold);
-    categoryUnlockedCount[category] = clamp(unlocked + 1, CATEGORY_START_UNLOCKED, keys.length);
-    const nextKey = keys[categoryUnlockedCount[category] - 1];
-    const messagePool = GROWTH_MESSAGES[category] || [];
-    const message = messagePool.length ? messagePool[Math.floor(Math.random() * messagePool.length)] : "The city learned something new.";
-    showTransientStatus(message, null, 2800);
-    pulseGrowthWave(category);
-    categoryWaveVisualProgress[category] = 0;
-    categoryWaveResetUntil[category] = performance.now() + 700;
-    saveGrowthState();
-    refreshSourceMenuStates();
-    return nextKey || false;
-  }
-  function syncGrowthUnlocksSilently() {
-    let changed = false;
-    CATEGORY_ORDER.forEach((category) => {
-      const keys = getCategoryKeys(category);
-      let unlocked = getUnlockedCount(category);
-      while (unlocked < keys.length) {
-        const threshold = getUnlockThreshold(category);
-        if (categoryEnergy[category] < threshold) break;
-        categoryEnergy[category] = Math.max(0, categoryEnergy[category] - threshold);
-        unlocked = clamp(unlocked + 1, CATEGORY_START_UNLOCKED, keys.length);
-        categoryUnlockedCount[category] = unlocked;
-        changed = true;
-      }
-    });
-    if (changed) refreshSourceMenuStates();
-    return changed;
-  }
-  function awardCategoryEnergy(category, amount, sourceKey = null) {
-    if (!CATEGORY_ORDER.includes(category)) return;
-    categoryEnergy[category] += amount;
-    if (categoryEnergy[category] < 0) categoryEnergy[category] = 0;
-    saveGrowthState();
-    return maybeUnlockNext(category, sourceKey);
-  }
-  function tickCategoryEnergy() {
-    const listenScore = {
-      atmosphere: 0,
-      activity: 0,
-      infrastructure: 0
-    };
-    const counts = {
-      atmosphere: 0,
-      activity: 0,
-      infrastructure: 0
-    };
-    engine.instances.forEach((inst) => {
-      if (inst && inst.active && CATEGORY_ORDER.includes(inst.category)) {
-        counts[inst.category] += 1;
-        const intensity = Math.max(0.06, Math.min(1, inst.intensity || 0));
-        listenScore[inst.category] += Math.pow(intensity, 0.86);
-      }
-    });
-    CATEGORY_ORDER.forEach((category) => {
-      const currentListen = listenScore[category];
-      const previousListen = categoryListenMomentum[category] || 0;
-      const smoothedListen = previousListen * LISTEN_EMA_DECAY + currentListen * (1 - LISTEN_EMA_DECAY);
-      categoryListenMomentum[category] = smoothedListen;
-      if (!currentListen) return;
-      const listeningWeight = 1 - Math.exp(-smoothedListen / 2.3);
-      const activeBonus = counts[category] >= 3 ? 1.18 : 1;
-      const dwellBoost = 1 + Math.min(0.28, ((performance.now() - staySession.startedAt) / 90000) * 0.28);
-      const gain = (0.45 + smoothedListen * 0.22) * listeningWeight * activeBonus * dwellBoost * (GROWTH_TICK_MS / 2400);
-      awardCategoryEnergy(category, gain);
-    });
-    if (!engine.instances.length) {
-      CATEGORY_ORDER.forEach((category) => {
-        categoryListenMomentum[category] *= 0.9;
-      });
-    }
-  }
-  function ensureGrowthClock() {
-    if (growthTickHandle) return;
-    growthTickHandle = setInterval(tickCategoryEnergy, GROWTH_TICK_MS);
-  }
-  loadGrowthState();
-  CATEGORY_ORDER.forEach((category) => {
-    const keys = getCategoryKeys(category);
-    if (!categoryUnlockedCount[category]) {
-      categoryUnlockedCount[category] = clamp(Math.min(CATEGORY_START_UNLOCKED, keys.length), 0, keys.length);
-    } else {
-      categoryUnlockedCount[category] = clamp(categoryUnlockedCount[category], CATEGORY_START_UNLOCKED, keys.length);
-    }
-  });
-  syncGrowthUnlocksSilently();
-  saveGrowthState();
 
-  /* ===== 5. UI 與應用程式邏輯 ===== */
+  /* ===== 6. 聲波視覺化 ===== */
   let engine = new SoundscapeEngine();
   const earBtn = document.getElementById("generateBtn");
   const earContainer = document.getElementById("earContainer");
@@ -2433,54 +2527,18 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   const sourceMenuStrip = document.getElementById("sourceMenuStrip");
   const bottomHint = document.getElementById("bottomHint");
   const soundWaves = document.getElementById("soundWaves");
+
   let categoryWaves = {};
   const CATEGORY_WAVE_LAYOUT = {
-    atmosphere: {
-      y: 30,
-      color: "var(--atmo-line)",
-      soft: "rgba(240,230,210,0.16)",
-      bright: "rgba(240,230,210,0.98)",
-      lane: "rgba(240,230,210,0.08)",
-      speed: 0.78,
-      density: 1.08,
-      amp: 5.2,
-      phase: 0.2,
-      label: "ATMOS"
-    },
-    activity: {
-      y: 90,
-      color: "var(--act-line)",
-      soft: "rgba(217,92,20,0.16)",
-      bright: "rgba(217,92,20,0.98)",
-      lane: "rgba(217,92,20,0.08)",
-      speed: 1.05,
-      density: 1.32,
-      amp: 5.9,
-      phase: 1.15,
-      label: "ACT"
-    },
-    infrastructure: {
-      y: 150,
-      color: "var(--infra-line)",
-      soft: "rgba(42,92,90,0.16)",
-      bright: "rgba(42,92,90,0.98)",
-      lane: "rgba(42,92,90,0.08)",
-      speed: 0.68,
-      density: 0.94,
-      amp: 4.9,
-      phase: 2.1,
-      label: "INFRA"
-    }
+    atmosphere: { y: 30, color: "var(--atmo-line)", soft: "rgba(240,230,210,0.16)", bright: "rgba(240,230,210,0.98)", lane: "rgba(240,230,210,0.08)", speed: 0.78, density: 1.08, amp: 5.2, phase: 0.2, label: "WEIGHT" },
+    activity: { y: 90, color: "var(--act-line)", soft: "rgba(217,92,20,0.16)", bright: "rgba(217,92,20,0.98)", lane: "rgba(217,92,20,0.08)", speed: 1.05, density: 1.32, amp: 5.9, phase: 1.15, label: "FREQUENCY" },
+    infrastructure: { y: 150, color: "var(--infra-line)", soft: "rgba(42,92,90,0.16)", bright: "rgba(42,92,90,0.98)", lane: "rgba(42,92,90,0.08)", speed: 0.68, density: 0.94, amp: 4.9, phase: 2.1, label: "DYNAMICS" }
   };
   const WAVE_X1 = 24;
   const WAVE_X2 = 776;
   const WAVE_LANE_PADDING = 18;
   const WAVE_SAMPLES = 14;
-  function getCategoryGrowthProgress(category) {
-    const threshold = getUnlockThreshold(category);
-    if (!threshold) return 0;
-    return clamp((categoryEnergy[category] || 0) / threshold, 0, 1);
-  }
+
   function buildCategoryWaveforms() {
     if (!soundWaves || Object.keys(categoryWaves).length) return;
     const ns = "http://www.w3.org/2000/svg";
@@ -2488,44 +2546,13 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     root.setAttribute("class", "category-waves");
     const defs = document.createElementNS(ns, "defs");
     root.appendChild(defs);
+
     CATEGORY_ORDER.forEach((category) => {
       const layout = CATEGORY_WAVE_LAYOUT[category];
-      if (!layout) return;
       const row = document.createElementNS(ns, "g");
       row.setAttribute("class", `category-wave category-wave-${category}`);
       row.style.setProperty("--category-color", layout.color);
-      const gradId = `category-wave-gradient-${category}`;
-      const gradient = document.createElementNS(ns, "linearGradient");
-      gradient.setAttribute("id", gradId);
-      gradient.setAttribute("gradientUnits", "userSpaceOnUse");
-      gradient.setAttribute("x1", String(WAVE_X1));
-      gradient.setAttribute("x2", String(WAVE_X2));
-      gradient.setAttribute("y1", String(layout.y));
-      gradient.setAttribute("y2", String(layout.y));
-      const gradientStops = [
-        [0, layout.soft, 0.42],
-        [0.55, layout.bright, 0.9],
-        [1, layout.bright, 0.98]
-      ];
-      gradientStops.forEach(([offset, color, opacity]) => {
-        const stop = document.createElementNS(ns, "stop");
-        stop.setAttribute("offset", `${offset * 100}%`);
-        stop.setAttribute("stop-color", color);
-        stop.setAttribute("stop-opacity", String(opacity));
-        gradient.appendChild(stop);
-      });
-      defs.appendChild(gradient);
-      const clipId = `category-wave-clip-${category}`;
-      const clipPath = document.createElementNS(ns, "clipPath");
-      clipPath.setAttribute("id", clipId);
-      const clipRect = document.createElementNS(ns, "rect");
-      clipRect.setAttribute("x", String(WAVE_X1));
-      clipRect.setAttribute("y", String(layout.y - 16));
-      clipRect.setAttribute("width", "0");
-      clipRect.setAttribute("height", "40");
-      clipRect.setAttribute("rx", "18");
-      clipPath.appendChild(clipRect);
-      defs.appendChild(clipPath);
+
       const lane = document.createElementNS(ns, "rect");
       lane.setAttribute("class", "category-wave-lane");
       lane.setAttribute("x", String(WAVE_X1 - WAVE_LANE_PADDING));
@@ -2533,57 +2560,38 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       lane.setAttribute("width", String((WAVE_X2 - WAVE_X1) + WAVE_LANE_PADDING * 2));
       lane.setAttribute("height", "40");
       lane.setAttribute("rx", "18");
+
       const track = document.createElementNS(ns, "path");
       track.setAttribute("class", "category-wave-track");
+      track.setAttribute("stroke", layout.lane);
+
       const fill = document.createElementNS(ns, "path");
       fill.setAttribute("class", "category-wave-fill");
-      fill.setAttribute("clip-path", `url(#${clipId})`);
-      fill.setAttribute("stroke", `url(#${gradId})`);
-      track.setAttribute("stroke", layout.lane);
-      const thumb = document.createElementNS(ns, "circle");
-      thumb.setAttribute("class", "category-wave-thumb");
-      thumb.setAttribute("r", "5.4");
-      const halo = document.createElementNS(ns, "circle");
-      halo.setAttribute("class", "category-wave-thumb");
-      halo.setAttribute("r", "8.8");
-      halo.style.fill = layout.bright;
-      halo.style.opacity = "0.16";
-      const markers = [];
-      for (let i = 0; i < 8; i++) {
-        const marker = document.createElementNS(ns, "line");
-        marker.setAttribute("class", "category-wave-marker");
-        const x = WAVE_X1 + ((WAVE_X2 - WAVE_X1) * (i + 1)) / 9;
-        marker.setAttribute("x1", x.toFixed(2));
-        marker.setAttribute("x2", x.toFixed(2));
-        marker.setAttribute("y1", String(layout.y - 11));
-        marker.setAttribute("y2", String(layout.y + 11));
-        marker.style.stroke = layout.bright;
-        marker.style.opacity = "0.15";
-        markers.push(marker);
-      }
+      fill.setAttribute("stroke", layout.bright);
+
       const label = document.createElementNS(ns, "text");
       label.setAttribute("class", "category-wave-label");
       label.setAttribute("x", "10");
       label.setAttribute("y", String(layout.y + 4));
       label.textContent = layout.label;
+
       const progressText = document.createElementNS(ns, "text");
       progressText.setAttribute("class", "category-wave-progress-text");
-      progressText.setAttribute("x", "738");
+      progressText.setAttribute("x", "734");
       progressText.setAttribute("y", String(layout.y + 4));
-      progressText.textContent = "LISTENING";
-      markers.forEach((marker) => row.appendChild(marker));
+      progressText.textContent = "READY";
+
       row.appendChild(lane);
       row.appendChild(label);
       row.appendChild(progressText);
       row.appendChild(track);
       row.appendChild(fill);
-      row.appendChild(halo);
-      row.appendChild(thumb);
       root.appendChild(row);
-      categoryWaves[category] = { row, lane, track, fill, thumb, halo, label, progressText, clipRect, markers, layout };
+      categoryWaves[category] = { row, lane, track, fill, label, progressText, layout };
     });
     soundWaves.appendChild(root);
   }
+
   function catmullRomToBezier(points) {
     if (!points.length) return "";
     if (points.length === 1) return `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
@@ -2601,107 +2609,67 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     }
     return d;
   }
-  function sampleCategoryWave(category, x, progress, activeCount, pulseStrength, time, dwell) {
-    const layout = CATEGORY_WAVE_LAYOUT[category];
-    const span = WAVE_X2 - WAVE_X1;
-    const xNorm = clamp((x - WAVE_X1) / span, 0, 1);
-    const amp = layout.amp + progress * 6.4 + activeCount * 0.8 + pulseStrength * 4.2 + dwell * 2.2;
-    const density = layout.density + progress * 0.75 + activeCount * 0.05 + dwell * 0.24;
-    const phase = time * layout.speed + layout.phase + activeCount * 0.22 + dwell * 0.45;
-    const wave1 = Math.sin((xNorm * Math.PI * 2 * density) + phase) * amp;
-    const wave2 = Math.sin((xNorm * Math.PI * 4.3) - phase * 0.72) * amp * 0.28;
-    const wave3 = Math.sin((xNorm * Math.PI * 9.2) + phase * 1.4) * amp * 0.1;
-    return layout.y + wave1 + wave2 + wave3;
-  }
+
   function updateCategoryWaveforms() {
+    const metrics = balanceState.metrics;
+    const raw = metrics.raw || {};
     const now = performance.now();
-    const dwell = isAudioPlaying && staySession.startedAt ? clamp((now - staySession.startedAt) / 150000, 0, 1) : 0;
-    const dwellBreath = 0.5 + 0.5 * Math.sin(now * 0.00007 + staySession.microPhase);
-    const pulseStrength = growthPulse.until > now ? Math.max(0, (growthPulse.until - now) / 1600) : 0;
-    const energyMix = Math.max(0, Math.min(1, totalEnergy() / 80));
-    const counts = {
-      atmosphere: 0,
-      activity: 0,
-      infrastructure: 0
-    };
-    engine.instances.forEach((inst) => {
-      if (inst && inst.active && CATEGORY_ORDER.includes(inst.category)) {
-        counts[inst.category] += 1;
-      }
-    });
-    CATEGORY_ORDER.forEach((category) => {
-      const wave = categoryWaves[category];
+    const history = balanceState.rmsHistory;
+    const historyMean = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
+    const historyMax = history.length ? Math.max(...history) : 0;
+    const historyMin = history.length ? Math.min(...history) : 0;
+    const low = clamp(raw.lowRatio || 0, 0, 1);
+    const mid = clamp(raw.midRatio || 0, 0, 1);
+    const high = clamp(raw.highRatio || 0, 0, 1);
+    const rmsLevel = clamp((raw.rms || 0) / 0.09, 0, 1);
+    const spread = Math.max(0.0005, historyMax - historyMin);
+
+    CATEGORY_ORDER.forEach((key) => {
+      const wave = categoryWaves[key];
       if (!wave) return;
       const layout = wave.layout;
-      const targetProgress = getCategoryGrowthProgress(category);
-      const resetUntil = categoryWaveResetUntil[category] || 0;
-      if (now < resetUntil) {
-        categoryWaveVisualProgress[category] = 0;
-      } else {
-        const current = categoryWaveVisualProgress[category] || 0;
-        const eased = current + (targetProgress - current) * 0.12;
-        categoryWaveVisualProgress[category] = clamp(eased, 0, 1);
-      }
-      const progress = categoryWaveVisualProgress[category] || 0;
-      const activeCount = counts[category] || 0;
+      const score = clamp(metrics[key === "atmosphere" ? "weight" : key === "activity" ? "frequency" : "dynamics"] || 0, 0, 1);
       const points = [];
       for (let i = 0; i <= WAVE_SAMPLES; i++) {
         const x = WAVE_X1 + ((WAVE_X2 - WAVE_X1) * i) / WAVE_SAMPLES;
-        const y = sampleCategoryWave(category, x, progress, activeCount, pulseStrength, now * 0.0012, dwell);
+        const xNorm = i / WAVE_SAMPLES;
+        const phase = now * 0.0018 * layout.speed + layout.phase;
+        let waveShape = 0;
+        let amplitude = 3;
+
+        if (key === "atmosphere") {
+          // WEIGHT：低頻比例與整體響度越高，波幅越厚重。
+          amplitude = 3 + rmsLevel * 17 + low * 8;
+          waveShape = Math.sin(xNorm * Math.PI * 2 * (1.1 + low * 1.4) + phase) * 0.72
+            + Math.sin(xNorm * Math.PI * 4.2 + phase * 0.62) * (0.16 + low * 0.16);
+        } else if (key === "activity") {
+          // FREQUENCY：低、中、高頻比例會改變波形的細節與疏密。
+          amplitude = 4 + (mid + high) * 12;
+          waveShape = Math.sin(xNorm * Math.PI * 2 * (1.2 + low * 1.1) + phase) * (0.35 + low * 0.2)
+            + Math.sin(xNorm * Math.PI * 2 * (3.2 + mid * 2.2) + phase * 1.35) * (0.22 + mid * 0.3)
+            + Math.sin(xNorm * Math.PI * 2 * (7 + high * 5) + phase * 1.8) * (0.08 + high * 0.22);
+        } else {
+          // DYNAMICS：直接取最近的 RMS 起伏，讓瞬態與漸變反映在波形上。
+          const sampleIndex = history.length ? Math.min(history.length - 1, Math.floor(xNorm * (history.length - 1))) : 0;
+          const sample = history.length ? history[sampleIndex] : historyMean;
+          const normalized = history.length ? clamp((sample - historyMin) / spread, 0, 1) : 0.5;
+          const centered = normalized - 0.5;
+          amplitude = 5 + clamp((raw.cv || 0) / 0.55, 0, 1) * 13;
+          waveShape = centered * 1.7 + Math.sin(xNorm * Math.PI * 2 * 2.2 + phase) * 0.18;
+        }
+        const y = layout.y + waveShape * amplitude;
         points.push({ x, y });
       }
       const d = catmullRomToBezier(points);
       wave.track.setAttribute("d", d);
       wave.fill.setAttribute("d", d);
-      const visibleWidth = Math.max(0, (WAVE_X2 - WAVE_X1) * progress);
-      wave.clipRect.setAttribute("width", visibleWidth.toFixed(2));
-      wave.track.style.opacity = (0.78 + progress * 0.14 + activeCount * 0.015 + dwell * 0.08).toFixed(2);
-      wave.fill.style.opacity = (0.96 + progress * 0.04 + pulseStrength * 0.08 + dwell * 0.06).toFixed(2);
-      wave.lane.style.fill = layout.lane;
-      wave.lane.style.opacity = (1 + progress * 0.02 + dwell * 0.03).toFixed(2);
-      wave.progressText.textContent = progress < 0.98 ? (dwell > 0.35 ? "HOLDING" : "BUILDING") : "READY";
-      wave.progressText.style.opacity = (0.36 + progress * 0.58 + dwell * 0.1).toFixed(2);
-      wave.label.style.opacity = (0.78 + progress * 0.18 + dwell * 0.08).toFixed(2);
-      wave.label.style.fill = layout.bright;
-      wave.progressText.style.fill = layout.bright;
-      const markerProgress = progress * wave.markers.length;
-      wave.markers.forEach((marker, idx) => {
-        const m = clamp(markerProgress - idx, 0, 1);
-        marker.style.opacity = (0.18 + m * 0.82 + dwell * 0.08).toFixed(2);
-        marker.style.strokeWidth = (1.6 + m * 2.2 + dwell * 0.2).toFixed(2);
-      });
-      const thumbIndex = Math.min(points.length - 1, Math.max(0, Math.round(progress * (points.length - 1))));
-      const thumbPoint = points[thumbIndex];
-      wave.thumb.setAttribute("cx", thumbPoint.x.toFixed(2));
-      wave.thumb.setAttribute("cy", thumbPoint.y.toFixed(2));
-      wave.thumb.setAttribute("r", (6 + progress * 2.2 + pulseStrength * 0.4 + dwell * 0.5).toFixed(2));
-      wave.thumb.style.opacity = (0.96 + progress * 0.04 + pulseStrength * 0.08 + dwell * 0.04).toFixed(2);
-      wave.halo.setAttribute("cx", thumbPoint.x.toFixed(2));
-      wave.halo.setAttribute("cy", thumbPoint.y.toFixed(2));
-      const isPulsing = growthPulse.category === category && growthPulse.until > now;
-      const isResetting = now < resetUntil;
-      wave.row.classList.toggle("is-pulsing", isPulsing);
-      wave.row.classList.toggle("is-resetting", isResetting);
-      wave.row.style.transform = isPulsing
-        ? `translateY(${Math.sin((growthPulse.until - now) * 0.02) * 0.45}px)`
-        : isResetting
-          ? `translateX(${Math.max(-2, (resetUntil - now) * -0.003)}px)`
-          : `translateY(${(dwellBreath - 0.5) * 0.8}px)`;
-      wave.fill.style.strokeWidth = (4.8 + progress * 0.5 + pulseStrength * 0.15 + dwell * 0.22).toFixed(2);
-      wave.track.style.strokeWidth = (2.6 + progress * 0.18 + dwell * 0.18).toFixed(2);
+      wave.fill.style.opacity = balanceState.hasSignal ? (0.68 + score * 0.32).toFixed(2) : "0.24";
+      wave.progressText.textContent = balanceState.hasSignal ? `${Math.round(score * 100)}%` : "WAITING";
     });
-    soundWaves.style.opacity = (0.98 + energyMix * 0.04 + pulseStrength * 0.08 + dwell * 0.06).toFixed(2);
   }
   buildCategoryWaveforms();
 
-  const MAX_BUILDINGS = 10;
-
-  let sourceMenuOpen = false;
-  const categoryLabels = {
-    atmosphere: "Atmosphere",
-    activity: "Activity",
-    infrastructure: "Infrastructure"
-  };
+  /* ===== 7. 錄音功能 ===== */
   const recorderState = {
     active: false,
     stream: null,
@@ -2722,22 +2690,11 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     const sampleRate = audioBuffer.sampleRate || 44100;
     const length = audioBuffer.length || 0;
     const channelData = [];
-    for (let i = 0; i < channels; i++) {
-      channelData.push(audioBuffer.getChannelData(i));
-    }
+    for (let i = 0; i < channels; i++) channelData.push(audioBuffer.getChannelData(i));
     const buffer = new ArrayBuffer(44 + length * channels * 2);
     const view = new DataView(buffer);
     const writeString = (offset, text) => {
       for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
-    };
-    const floatTo16BitPCM = (offset, channelBuffers) => {
-      for (let i = 0; i < length; i++) {
-        for (let ch = 0; ch < channelBuffers.length; ch++) {
-          const s = Math.max(-1, Math.min(1, channelBuffers[ch][i] || 0));
-          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-          offset += 2;
-        }
-      }
     };
     writeString(0, "RIFF");
     view.setUint32(4, 36 + length * channels * 2, true);
@@ -2752,7 +2709,14 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     view.setUint16(34, 16, true);
     writeString(36, "data");
     view.setUint32(40, length * channels * 2, true);
-    floatTo16BitPCM(44, channelData);
+    let offset = 44;
+    for (let i = 0; i < length; i++) {
+      for (let ch = 0; ch < channels; ch++) {
+        const s = Math.max(-1, Math.min(1, channelData[ch][i] || 0));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+    }
     return new Blob([buffer], { type: "audio/wav" });
   };
   const downloadBlob = (blob, filename) => {
@@ -2769,7 +2733,6 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     if (!recordingPill) return;
     recordingPill.classList.toggle("show", on);
     recordingPill.setAttribute("aria-hidden", on ? "false" : "true");
-    recordingPill.textContent = "";
   }
   async function stopMicRecording({ silent = false } = {}) {
     if (!recorderState.active) return;
@@ -2806,7 +2769,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
         downloadBlob(blob, filename);
       }
       if (engine && engine.masterVol && mediaStreamDestination) {
-        try { engine.masterVol.disconnect(mediaStreamDestination); } catch (err) { console.warn(err); }
+        try { engine.masterVol.disconnect(mediaStreamDestination); } catch (_) {}
       }
       if (!silent) setStatus("WAV FILE SAVED");
     } catch (err) {
@@ -2817,13 +2780,11 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       recorderState.mediaStreamDestination = null;
       recorderState.mediaRecorder = null;
       recorderState.chunks = [];
-      recorderState.startedAt = 0;
-      recorderState.mimeType = "";
     }
   }
   async function startMicRecording() {
     if (recorderState.active) return stopMicRecording();
-    if (typeof MediaRecorder === "undefined" || typeof AudioContext === "undefined") {
+    if (typeof MediaRecorder === "undefined") {
       setStatus("RECORDING NOT SUPPORTED", "#ff6b6b");
       return;
     }
@@ -2831,12 +2792,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     try {
       const audioContext = getNativeAudioContext();
       const mediaStreamDestination = audioContext.createMediaStreamDestination();
-      const preferredTypes = [
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/mp4",
-        "audio/ogg"
-      ];
+      const preferredTypes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
       const mimeType = preferredTypes.find((type) => MediaRecorder.isTypeSupported(type)) || "";
       const mediaRecorder = mimeType ? new MediaRecorder(mediaStreamDestination.stream, { mimeType }) : new MediaRecorder(mediaStreamDestination.stream);
       recorderState.active = true;
@@ -2846,7 +2802,6 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       recorderState.chunks = [];
       recorderState.mimeType = mediaRecorder.mimeType || mimeType || "";
       recorderState.startedAt = Date.now();
-      recorderState.fileNamePrefix = "sound-bricks";
       if (sourceMenuRecord) {
         sourceMenuRecord.classList.add("is-recording");
         sourceMenuRecord.setAttribute("aria-pressed", "true");
@@ -2856,61 +2811,91 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       mediaRecorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) recorderState.chunks.push(e.data);
       };
-      mediaRecorder.onpause = () => {};
-      mediaRecorder.onerror = (e) => console.error(e);
       if (engine && engine.masterVol) {
         engine.masterVol.connect(mediaStreamDestination);
       }
       mediaRecorder.start(500);
-      setStatus("RECORDING CITY OUTPUT... TAP ◉ AGAIN TO STOP", "#ff6b6b");
+      setStatus("RECORDING CITY OUTPUT... TAP RED DOT TO STOP", "#ff6b6b");
       closeSourceMenu();
     } catch (err) {
       console.error(err);
       recorderState.active = false;
-      if (sourceMenuRecord) {
-        sourceMenuRecord.classList.remove("is-recording");
-        sourceMenuRecord.setAttribute("aria-pressed", "false");
-        sourceMenuRecord.textContent = "◉";
-      }
       setRecordingPillVisible(false);
       setStatus("RECORDING FAILED", "#ff6b6b");
     }
   }
+
+  /* ===== 8. 聲音積木選單（全數直接可用） ===== */
+  let sourceMenuOpen = false;
+  const categoryLabels = {
+    atmosphere: "Atmosphere · 氛圍層",
+    activity: "Activity · 動態事件",
+    infrastructure: "Infrastructure · 城市結構"
+  };
+
+  const SOUND_NOTES = {
+    wind: "Something is moving outside your window.",
+    rain: "The rain has nowhere else to be tonight.",
+    birds: "A few early voices forgot it is still night.",
+    waves: "The shore keeps breathing in the dark.",
+    insects: "The night has its own little orchestra.",
+    train: "Somewhere, a train is carrying the last thoughts of the day.",
+    horn: "A distant signal slips through the quiet.",
+    footsteps: "Someone is still making their way home.",
+    crowd: "The city never quite falls asleep.",
+    drone: "The buildings hum softly to themselves.",
+    events: "A small glimmer from a city that is still awake.",
+    neon: "A sign keeps glowing for nobody in particular.",
+    carpass: "A car passes, then the street belongs to the night again.",
+    thunder: "The sky is thinking out loud.",
+    river: "Water keeps going, even when everything rests.",
+    leaves: "Leaves whisper to one another in the dark.",
+    fire: "A little fire is keeping someone company.",
+    floorrumble: "The building shifts in its sleep.",
+    basement: "A sound takes the long way back.",
+    gridhum: "The city's quiet electricity never clocks out.",
+    kicktex: "A party is still happening somewhere far away.",
+    keyboard: "One more thing before calling it a day.",
+    paper: "A page turns in a room with the light still on.",
+    pencil: "Someone is writing down a thought before it disappears.",
+    teacup: "A final cup of tea, gone a little cold.",
+    clock: "The minutes keep walking, one by one.",
+    chimes: "A small note wanders in through the window.",
+    doorchime: "Someone arrived, or perhaps only the wind did.",
+    airplane: "A quiet line crosses the sky overhead.",
+    helicopter: "A distant rotor circles above the sleeping blocks.",
+    construction: "Tomorrow is being built a little too early.",
+    siren: "The city has something urgent to say, far away.",
+    subway: "The underground keeps moving beneath the quiet streets.",
+    ac: "A familiar hum fills the spaces between thoughts.",
+    fan: "The fan turns, and turns, and turns.",
+    vinyl: "A little crackle from a record that refuses to end.",
+    frogs: "The pond is having its own midnight conversation.",
+    bicycle: "A bicycle bell rings somewhere down the lane.",
+    raintin: "Rain taps a small rhythm on the roof.",
+    gym01: "Someone is still moving, long after the day is over.",
+    park01: "Some trees are still awake."
+  };
+
   const getMenuCardData = (key) => {
-    if (key === "random") {
-      return { title: "RANDOM", label: "Any brick", meta: "Add a surprise brick", category: "featured" };
-    }
-    if (key === "upload") {
-      return { title: "UPLOAD", label: "Your sound", meta: "Add a custom sample", category: "featured" };
-    }
+    if (key === "random") return { title: "RANDOM", label: "Any brick", meta: "隨機加入一棟聲音建築", note: "Some nights have a surprise of their own.", category: "featured" };
+    if (key === "upload") return { title: "UPLOAD", label: "Your sound", meta: "上傳自訂音檔", note: "What is keeping you company tonight?", category: "featured" };
     const reg = SOURCE_REGISTRY[key];
     if (!reg) return { title: "UNKNOWN", label: key, meta: key, category: "misc" };
-    const prettyKey = key
-      .replace(/([a-z])([A-Z])/g, "$1 $2")
-      .replace(/_/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
     return {
       title: reg.title,
-      label: reg.label || prettyKey,
-      meta: prettyKey,
+      label: reg.zh || reg.label,
+      meta: reg.label,
+      note: SOUND_NOTES[key] || "A small sound to keep the night company.",
       category: reg.category || "misc"
     };
   };
+
   function attachSourceCardInteraction(card, key) {
-    const state = {
-      pointerId: null,
-      startX: 0,
-      startY: 0,
-      startScrollTop: 0,
-      moved: false
-    };
+    const state = { pointerId: null, startX: 0, startY: 0, startScrollTop: 0, moved: false };
     const TAP_THRESHOLD = 12;
     const reset = () => {
       state.pointerId = null;
-      state.startX = 0;
-      state.startY = 0;
-      state.startScrollTop = 0;
       state.moved = false;
       card.classList.remove("pressed");
     };
@@ -2942,22 +2927,19 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       const isTap = !state.moved && dx <= TAP_THRESHOLD && dy <= TAP_THRESHOLD && scrollDelta <= TAP_THRESHOLD;
       reset();
       if (!isTap) return;
-      if (!isSourceUnlocked(key)) {
-        showTransientStatus("The city is still learning this sound.", null, 2200);
-        return;
-      }
       selectSourceCard(key, card);
     });
     card.addEventListener("pointercancel", reset);
     card.addEventListener("lostpointercapture", reset);
   }
+
   function buildSourceMenu() {
     sourceMenuStrip.innerHTML = "";
     const groups = [
-      { key: "featured", title: "Featured", keys: ["random", "upload"] },
-      { key: "atmosphere", title: categoryLabels.atmosphere, keys: Object.keys(SOURCE_REGISTRY).filter(k => SOURCE_REGISTRY[k].category === "atmosphere") },
-      { key: "activity", title: categoryLabels.activity, keys: Object.keys(SOURCE_REGISTRY).filter(k => SOURCE_REGISTRY[k].category === "activity") },
-      { key: "infrastructure", title: categoryLabels.infrastructure, keys: Object.keys(SOURCE_REGISTRY).filter(k => SOURCE_REGISTRY[k].category === "infrastructure") }
+      { key: "featured", title: "Featured · 快速功能", keys: ["random", "upload"] },
+      { key: "atmosphere", title: categoryLabels.atmosphere, keys: CATEGORY_KEYS.atmosphere },
+      { key: "activity", title: categoryLabels.activity, keys: CATEGORY_KEYS.activity },
+      { key: "infrastructure", title: categoryLabels.infrastructure, keys: CATEGORY_KEYS.infrastructure }
     ];
     for (const group of groups) {
       const section = document.createElement("section");
@@ -2973,12 +2955,12 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
         card.type = "button";
         card.className = `source-menu-card${key === "random" ? " random" : ""}${key === "upload" ? " upload" : ""}`;
         card.dataset.key = key;
+        if (meta.note) card.dataset.note = meta.note;
         card.innerHTML = `
-          <div class="source-menu-card-label">${key === "random" ? "Random" : key === "upload" ? "Upload" : meta.category}</div>
+          <div class="source-menu-card-label">${meta.label}</div>
           <div class="source-menu-card-title">${meta.title}</div>
-          <div class="source-menu-card-meta">${key === "random" ? meta.meta : meta.meta}</div>
+          <div class="source-menu-card-meta">${meta.meta}</div>
         `;
-        syncSourceCardState(card, key);
         attachSourceCardInteraction(card, key);
         grid.appendChild(card);
       }
@@ -2992,7 +2974,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     sourceMenu.classList.add("show");
     sourceMenu.setAttribute("aria-hidden", "false");
     sourceMenuOpen = true;
-    setStatus("CHOOSE A SOUND BRICK");
+    setStatus("CHOOSE SOUNDS FOR YOUR NIGHT");
     sourceMenuStrip.scrollTop = 0;
   }
   function closeSourceMenu() {
@@ -3001,15 +2983,11 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     sourceMenuOpen = false;
   }
   function selectSourceCard(key, card) {
-    if (!isSourceUnlocked(key)) {
-      showTransientStatus("The city is still learning this sound.", null, 2200);
-      return;
-    }
     sourceMenuStrip.querySelectorAll(".source-menu-card.active").forEach((el) => el.classList.remove("active"));
     card.classList.add("active");
     if (key === "upload") {
       setStatus("OPENING UPLOAD");
-      setTimeout(() => openUploadModal("upload"), 120);
+      setTimeout(() => uploadModal.classList.add("show"), 120);
       setTimeout(() => closeSourceMenu(), 180);
       return;
     }
@@ -3019,29 +2997,300 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     return action;
   }
 
+  /* ===== 9. 睡不著的夜晚：聲音平衡系統 ===== */
+  const stressValue = document.getElementById("stressValue");
+  const stressReadout = document.getElementById("stressReadout");
+  const stressMeterFill = document.getElementById("stressMeterFill");
+  function renderStressMeter() {
+    const value = clamp(balanceState.stress, 0, 100);
+    if (stressMeterFill) {
+      stressMeterFill.style.width = `${value}%`;
+      stressMeterFill.style.background = value <= 25 ? "#79c99e" : "var(--quest-gold)";
+    }
+  }
+  let isAudioPlaying = false;
+  const balanceState = {
+    stress: 100,
+    asleep: false,
+    metrics: { weight: 0, frequency: 0, dynamics: 0, score: 0 },
+    rmsHistory: [],
+    hasSignal: false,
+    lastStressUpdate: 0,
+    lastFeedback: 0
+  };
+
+  function renderNightAtmosphere() {
+    const progress = clamp(1 - balanceState.stress / 100, 0, 1);
+    const root = document.documentElement;
+    root.style.setProperty("--night-progress", progress.toFixed(3));
+    root.style.setProperty("--night-glow-a", (0.025 + progress * 0.19).toFixed(3));
+    root.style.setProperty("--night-glow-b", (0.015 + progress * 0.145).toFixed(3));
+    root.style.setProperty("--night-dot-alpha", (0.06 - progress * 0.042).toFixed(3));
+    root.style.setProperty("--night-star-opacity", (0.38 + progress * 0.62).toFixed(3));
+  }
+
+  function enterAsleepMode() {
+    if (balanceState.asleep) return;
+    balanceState.asleep = true;
+    balanceState.stress = 0;
+    renderNightAtmosphere();
+    stressReadout.classList.add("is-asleep");
+    stressReadout.innerHTML = `
+      <svg class="night-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M19.4 15.2A8.3 8.3 0 0 1 8.8 4.6 8.5 8.5 0 1 0 19.4 15.2Z" fill="currentColor"/>
+        <path d="M17.7 3.2v3.1M16.15 4.75h3.1" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".72"/>
+      </svg>
+      <span class="night-message">Sweet dreams</span>
+    `;
+    stressReadout.style.pointerEvents = "auto";
+    stressReadout.tabIndex = 0;
+    stressReadout.setAttribute("aria-label", "Download a picture of this night");
+    stressReadout.setAttribute("title", "Save this night as an image");
+    setStatus("STAY IN THE NIGHT", "#c5c4df");
+    startNightCats();
+  }
+
+  // 點擊月亮：把當下的夜間城市整理成適合社群分享的直式海報並下載。
+  function downloadNightSnapshot() {
+    if (!balanceState.asleep) return;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const W = 1080, H = 1350;
+    canvas.width = W; canvas.height = H;
+
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#263449");
+    bg.addColorStop(.52, "#172333");
+    bg.addColorStop(1, "#0c1420");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // 微弱星點，讓輸出的海報延續目前夜晚的氣氛。
+    let seed = 20261223;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    for (let i = 0; i < 145; i++) {
+      const x = 54 + rand() * (W - 108), y = 80 + rand() * 760;
+      ctx.globalAlpha = .18 + rand() * .48;
+      ctx.fillStyle = "#e8e6df";
+      ctx.beginPath(); ctx.arc(x, y, .8 + rand() * 1.7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 標題與月亮標記。
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(244,237,220,.72)";
+    ctx.font = "500 22px Georgia, serif";
+    ctx.fillText("SOUND BRICKS", 82, 112);
+    ctx.fillStyle = "#f4eddc";
+    ctx.font = "300 58px Georgia, serif";
+    ctx.fillText("A Sleepless Night", 82, 184);
+    ctx.fillStyle = "#e9e3c9";
+    ctx.beginPath(); ctx.arc(930, 132, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#263449";
+    ctx.beginPath(); ctx.arc(946, 116, 31, 0, Math.PI * 2); ctx.fill();
+
+    // 擷取當下的聲音建築排列與高度，重新排版成海報中的城市輪廓。
+    const buildings = [...cityscape.querySelectorAll(".building")];
+    const area = { x: 48, y: 330, w: 984, h: 600 };
+    ctx.fillStyle = "rgba(8,14,23,.28)";
+    ctx.fillRect(area.x, area.y, area.w, area.h);
+    ctx.strokeStyle = "rgba(244,237,220,.12)";
+    ctx.beginPath(); ctx.moveTo(area.x, area.y + area.h); ctx.lineTo(area.x + area.w, area.y + area.h); ctx.stroke();
+    const totalWidth = buildings.reduce((sum, el) => sum + Math.max(24, el.getBoundingClientRect().width), 0);
+    const gap = buildings.length > 1 ? 10 : 0;
+    const scale = buildings.length ? Math.min(1, (area.w - gap * (buildings.length - 1)) / totalWidth) : 1;
+    let bx = area.x + (area.w - (totalWidth * scale + gap * Math.max(0, buildings.length - 1))) / 2;
+    buildings.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      const bw = Math.max(26, rect.width * scale);
+      const bh = Math.max(48, (rect.height / Math.max(1, cityscape.clientHeight)) * area.h);
+      const by = area.y + area.h - bh;
+      const category = el.dataset.category;
+      const stroke = category === "activity" ? "#d95c4b" : category === "infrastructure" ? "#6c9b9a" : "#b9c8d5";
+      ctx.fillStyle = category === "activity" ? "rgba(91,55,57,.72)" : category === "infrastructure" ? "rgba(55,54,83,.76)" : "rgba(50,69,88,.78)";
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = stroke; ctx.globalAlpha = .68; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+      // 以細線保留各聲音建築原本的紋理語彙。
+      ctx.strokeStyle = stroke; ctx.globalAlpha = .34; ctx.lineWidth = 1;
+      for (let yy = by + 16; yy < by + bh - 8; yy += 18) {
+        ctx.beginPath(); ctx.moveTo(bx + 5, yy); ctx.lineTo(bx + bw - 5, yy); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const name = el.querySelector(".track-name")?.textContent || "";
+      ctx.save(); ctx.translate(bx + bw / 2, area.y + area.h + 22); ctx.rotate(-Math.PI / 5);
+      ctx.fillStyle = "rgba(244,237,220,.72)"; ctx.font = "15px Georgia, serif"; ctx.textAlign = "left";
+      ctx.fillText(name, 0, 0, 140); ctx.restore();
+      bx += bw + gap;
+    });
+
+    // 當下星星數量與完成狀態。
+    const stars = Number(window.collectedNightStars) || 0;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e9e3c9"; ctx.font = "300 30px Georgia, serif";
+    ctx.fillText("☾  Sweet dreams", W / 2, 1142);
+    ctx.fillStyle = "rgba(244,237,220,.66)"; ctx.font = "20px Georgia, serif";
+    ctx.fillText(`${buildings.length} sounds in tonight's city  ·  ${stars} stars found`, W / 2, 1186);
+    const now = new Date();
+    const dateText = now.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+    ctx.fillStyle = "rgba(244,237,220,.42)"; ctx.font = "17px Georgia, serif";
+    ctx.fillText(dateText, W / 2, 1260);
+    ctx.fillStyle = "rgba(244,237,220,.5)"; ctx.font = "15px Georgia, serif";
+    ctx.fillText("A little place to spend time when you can't sleep.", W / 2, 1300);
+
+    canvas.toBlob((blob) => {
+      if (!blob) { setStatus("IMAGE EXPORT FAILED", "#ff9a8b"); return; }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      const localDate = new Date();
+      const dateStamp = `${localDate.getFullYear()}-${String(localDate.getMonth()+1).padStart(2,"0")}-${String(localDate.getDate()).padStart(2,"0")}`;
+      link.download = `a-sleepless-night-${dateStamp}.png`;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showTransientStatus("YOUR NIGHT HAS BEEN SAVED", "#c5c4df", 2400);
+    }, "image/png");
+  }
+  stressReadout.addEventListener("click", downloadNightSnapshot);
+  stressReadout.addEventListener("keydown", (event) => {
+    if (balanceState.asleep && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault(); downloadNightSnapshot();
+    }
+  });
+
+  renderStressMeter();
+  renderNightAtmosphere();
+
+  // 從 Tone.Analyser 取得實際混音訊號，而非只根據素材名稱猜測聲音特徵。
+  function analyseSoundBalance() {
+    if (!engine.started || !engine.fftAnalyser || !engine.waveAnalyser) {
+      balanceState.hasSignal = false;
+      return balanceState.metrics;
+    }
+
+    const fft = engine.fftAnalyser.getValue();
+    const wave = engine.waveAnalyser.getValue();
+    if (!fft || !wave || !fft.length || !wave.length) return balanceState.metrics;
+
+    let squareSum = 0;
+    let peak = 0;
+    for (let i = 0; i < wave.length; i++) {
+      const sample = Number(wave[i]) || 0;
+      squareSum += sample * sample;
+      peak = Math.max(peak, Math.abs(sample));
+    }
+    const rms = Math.sqrt(squareSum / wave.length);
+    balanceState.rmsHistory.push(rms);
+    if (balanceState.rmsHistory.length > 36) balanceState.rmsHistory.shift();
+
+    const nativeAudioContext = getNativeAudioContext();
+    const nyquist = (nativeAudioContext.sampleRate || 44100) / 2;
+    const binHz = nyquist / fft.length;
+    let low = 0, mid = 0, high = 0;
+    for (let i = 1; i < fft.length; i++) {
+      const db = Number(fft[i]);
+      if (!Number.isFinite(db)) continue;
+      const power = Math.pow(10, db / 10);
+      const hz = i * binHz;
+      if (hz < 250) low += power;
+      else if (hz < 2000) mid += power;
+      else if (hz < 10000) high += power;
+    }
+    const total = low + mid + high;
+    const lowRatio = total > 0 ? low / total : 0;
+    const midRatio = total > 0 ? mid / total : 0;
+    const highRatio = total > 0 ? high / total : 0;
+
+    // Weight：整體響度與低頻能量共同形成聲音的「重量」。
+    const loudnessPart = clamp(rms / 0.16, 0, 1);
+    const weightRaw = clamp(loudnessPart * 0.62 + lowRatio * 0.38, 0, 1);
+    const weightScore = clamp(1 - Math.abs(weightRaw - 0.48) / 0.48, 0, 1);
+
+    // Frequency：低、中、高頻能量越有層次，分布分數越高。
+    const ratios = [lowRatio, midRatio, highRatio].filter(v => v > 0.00001);
+    let entropy = 0;
+    ratios.forEach(v => { entropy -= v * Math.log(v); });
+    const frequencyScore = clamp(entropy / Math.log(3), 0, 1);
+
+    // Dynamics：以短時間 RMS 變化量估算起伏，避免只把音量大小當成動態。
+    const history = balanceState.rmsHistory;
+    const mean = history.reduce((a, b) => a + b, 0) / Math.max(1, history.length);
+    const variance = history.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(1, history.length);
+    const cv = mean > 0.0001 ? Math.sqrt(variance) / mean : 1;
+    const dynamicsScore = clamp(1 - Math.abs(cv - 0.22) / 0.9, 0, 1);
+
+    const activeSourceCount = engine.instances.filter(inst => inst && inst.active && inst.intensity > 0.02).length;
+    const hasSignal = rms > 0.0025 && activeSourceCount > 0;
+    let score = hasSignal
+      ? weightScore * 0.36 + frequencyScore * 0.34 + dynamicsScore * 0.30
+      : 0;
+    // 至少需要兩種聲音互相形成關係；單一音源不會直接被視為平衡完成。
+    if (activeSourceCount < 2) score *= 0.68;
+
+    balanceState.hasSignal = hasSignal;
+    balanceState.metrics = {
+      weight: weightScore,
+      frequency: frequencyScore,
+      dynamics: dynamicsScore,
+      score,
+      raw: { rms, peak, lowRatio, midRatio, highRatio, cv }
+    };
+    return balanceState.metrics;
+  }
+
+  function updateStressLevel(now) {
+    if (balanceState.asleep) return;
+    if (!balanceState.lastStressUpdate) balanceState.lastStressUpdate = now;
+    if (now - balanceState.lastStressUpdate < 2400) return;
+    balanceState.lastStressUpdate = now;
+
+    if (!isAudioPlaying || !balanceState.hasSignal || engine.instances.length === 0) return;
+
+    const score = balanceState.metrics.score;
+    // 以持續的平衡狀態改變壓力值，避免一次拖曳就造成數值大幅跳動。
+    if (score >= 0.58) {
+      balanceState.stress = Math.max(0, balanceState.stress - 1.6);
+    } else {
+      balanceState.stress = Math.min(100, balanceState.stress + 1.0);
+    }
+
+    const rounded = Math.round(balanceState.stress);
+    stressValue.textContent = `${rounded}%`;
+    stressReadout.setAttribute("aria-label", `目前遊戲壓力值 ${rounded}%`);
+    renderStressMeter();
+    renderNightAtmosphere();
+
+    if (now - balanceState.lastFeedback > 9000) {
+      if (score >= 0.58) {
+        showTransientStatus("THE NIGHT IS FINDING ITS BALANCE", "#79c99e", 2200);
+      } else {
+        showTransientStatus("KEEP ADJUSTING THE SOUND", null, 1800);
+      }
+      balanceState.lastFeedback = now;
+    }
+
+    if (balanceState.stress <= 0) {
+      enterAsleepMode();
+    }
+  }
+
+  /* ===== 10. 波形動畫與星空 ===== */
   let waveFrame = 0;
   function updateWaveform() {
     waveFrame = (waveFrame + 1) % 3;
-    if (waveFrame !== 0) {
-      requestAnimationFrame(updateWaveform);
-      return;
-    }
-    if (!isAudioPlaying) {
+    if (waveFrame === 0) {
+      if (isAudioPlaying) {
+        const metrics = analyseSoundBalance();
+        updateStressLevel(performance.now());
+        const level = clamp(metrics.raw ? metrics.raw.rms / 0.16 : 0, 0, 1);
+        const shift = (level * 16 - 8).toFixed(2) + "%";
+        document.documentElement.style.setProperty("--bg-shift", shift);
+      } else {
+        balanceState.hasSignal = false;
+      }
       updateCategoryWaveforms();
-      requestAnimationFrame(updateWaveform);
-      return;
     }
-    const level = Math.max(0, Math.min(1, engine.instances.reduce((sum, inst) => sum + inst.intensity, 0) / 6));
-    const dwell = isAudioPlaying && staySession.startedAt ? clamp((performance.now() - staySession.startedAt) / 150000, 0, 1) : 0;
-    const drift = Math.sin(performance.now() * 0.00009 + staySession.microPhase) * (0.7 + dwell * 1.2);
-    const shift = (level * 16 - 8 + drift).toFixed(2) + "%";
-    document.documentElement.style.setProperty("--bg-shift", shift);
-    updateCategoryWaveforms();
-    maybeEmitStayWhisper(performance.now());
     requestAnimationFrame(updateWaveform);
   }
 
-  // 初始化星空
   const starsContainer = document.getElementById("starsContainer");
   const starCount = window.matchMedia("(max-width: 720px)").matches ? 90 : 120;
   for (let i = 0; i < starCount; i++) {
@@ -3057,39 +3306,162 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   }
   updateWaveform();
 
-
-  // 小貓咪動畫元素
-  const catEl = document.createElement("div");
+  /* ===== 10.5 夜晚小貓咪：數星星 ===== */
+  const catEl = document.createElement("button");
   catEl.id = "rooftop-cat";
+  catEl.type = "button";
+  catEl.setAttribute("aria-label", "點擊小貓咪收集星星");
+  catEl.innerHTML = '<span class="cat-emoji" aria-hidden="true">🐈</span><span class="cat-bubble" aria-live="polite"></span>';
   document.body.appendChild(catEl);
-  let catDisabledUntil = 0;
-  const isCatDisabled = () => Date.now() < catDisabledUntil;
-  const disableCatTemporarily = () => {
-    const delay = 60000 + Math.random() * 60000;
-    catDisabledUntil = Date.now() + delay;
-    catEl.style.opacity = 0;
-    setTimeout(() => {
-      if (!isCatDisabled()) startCatSequence();
-    }, delay + 50);
-  };
 
-  function getCompletionScore() {
-    const buildings = Array.from(document.querySelectorAll('.building'));
-    if (buildings.length === 0) return 0;
-    const heights = buildings.map(b => parseFloat(b.style.height) || 0);
-    const avg = heights.reduce((a,b) => a + b, 0) / heights.length;
-    const variance = heights.reduce((a,b) => a + Math.pow(b - avg, 2), 0) / heights.length;
-    const heightVar = Math.sqrt(variance) / 100; // 0..~1
-    const density = Math.min(1, buildings.length / MAX_BUILDINGS);
-    return Math.max(0, Math.min(1, density * 0.7 + heightVar * 0.3));
+  window.collectedNightStars = 0;
+  let catSequenceStarted = false;
+  let catSequenceToken = 0;
+  let catTimer = null;
+  let catHideTimer = null;
+
+  function scheduleNightCat(minDelay = 28000, maxDelay = 65000) {
+    clearTimeout(catTimer);
+    if (!balanceState.asleep) return;
+    catTimer = setTimeout(showNightCat, getNextOrganicTime(minDelay, maxDelay));
   }
 
-  const MAX_CUSTOM = 3;
+  function hideNightCat(delayNext = true) {
+    catSequenceToken++;
+    catEl.getAnimations().forEach(animation => animation.cancel());
+    catEl.classList.remove("show-bubble");
+    catEl.style.opacity = "0";
+    clearTimeout(catHideTimer);
+    if (delayNext) scheduleNightCat(32000, 72000);
+  }
+
+  function showNightCat() {
+    if (!balanceState.asleep) return;
+    const buildings = Array.from(document.querySelectorAll(".building"))
+      .filter(building => building.isConnected)
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+
+    if (buildings.length < 2) {
+      scheduleNightCat(18000, 30000);
+      return;
+    }
+
+    const token = ++catSequenceToken;
+    const startIndex = Math.floor(Math.random() * buildings.length);
+    const direction = Math.random() > 0.5 ? 1 : -1;
+    const routeLength = Math.min(buildings.length, 2 + Math.floor(Math.random() * 4));
+    const route = [];
+    for (let i = 0; i < routeLength; i++) {
+      const index = startIndex + i * direction;
+      if (index >= 0 && index < buildings.length) route.push(buildings[index]);
+    }
+    if (!route.length) {
+      scheduleNightCat(25000, 45000);
+      return;
+    }
+
+    catEl.querySelector(".cat-emoji").textContent = Math.random() > 0.5 ? "🐈" : "🐈‍⬛";
+    catEl.classList.remove("show-bubble");
+    catEl.style.opacity = "1";
+
+    const placeAt = (building) => {
+      const rect = building.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top - 1 };
+    };
+
+    let index = 0;
+    const hop = () => {
+      if (token !== catSequenceToken || !balanceState.asleep) return;
+      if (index >= route.length) {
+        hideNightCat(true);
+        return;
+      }
+
+      const target = placeAt(route[index]);
+      if (index === 0) {
+        catEl.style.left = `${target.x}px`;
+        catEl.style.top = `${target.y}px`;
+        catEl.style.transform = `translate(-50%, -100%) scaleX(${direction > 0 ? -1 : 1})`;
+        index++;
+        catTimer = setTimeout(hop, 1100 + Math.random() * 1300);
+        return;
+      }
+
+      const previous = placeAt(route[index - 1]);
+      const jumpTop = Math.min(previous.y, target.y) - (38 + Math.random() * 18);
+      const duration = 520 + Math.random() * 220;
+      const xAnimation = catEl.animate(
+        [{ left: `${previous.x}px` }, { left: `${target.x}px` }],
+        { duration, easing: "linear", fill: "forwards" }
+      );
+      const yAnimation = catEl.animate([
+        { top: `${previous.y}px`, easing: "ease-out" },
+        { top: `${jumpTop}px`, easing: "ease-in" },
+        { top: `${target.y}px` }
+      ], { duration, fill: "forwards" });
+      yAnimation.onfinish = () => {
+        if (token !== catSequenceToken) return;
+        catEl.style.left = `${target.x}px`;
+        catEl.style.top = `${target.y}px`;
+        xAnimation.cancel();
+        yAnimation.cancel();
+        index++;
+        if (Math.random() > 0.72) {
+          catEl.style.transform = `translate(-50%, -100%) scaleX(${direction > 0 ? 1 : -1})`;
+          setTimeout(() => {
+            if (token === catSequenceToken) catEl.style.transform = `translate(-50%, -100%) scaleX(${direction > 0 ? -1 : 1})`;
+          }, 650);
+        }
+        catTimer = setTimeout(hop, 650 + Math.random() * 1250);
+      };
+    };
+    hop();
+  }
+
+  function startNightCats() {
+    if (catSequenceStarted) return;
+    catSequenceStarted = true;
+    scheduleNightCat(7000, 14000);
+  }
+
+  const CAT_LITTLE_MESSAGES = [
+    "Still awake?",
+    "Let's count one more star.",
+    "The night is not in a hurry.",
+    "One star closer to morning.",
+    "Don't worry. I'm not sleepy either.",
+    "I know a quiet place. It's here.",
+    "No need to rush."
+  ];
+
+  function collectNightStar() {
+    if (!balanceState.asleep || catEl.style.opacity === "0") return;
+    window.collectedNightStars++;
+    const bubble = catEl.querySelector(".cat-bubble");
+    const littleMessage = Math.random() < 0.38
+      ? CAT_LITTLE_MESSAGES[Math.floor(Math.random() * CAT_LITTLE_MESSAGES.length)]
+      : "";
+    bubble.textContent = littleMessage
+      ? `🌟 x ${window.collectedNightStars}\n${littleMessage}`
+      : `🌟 x ${window.collectedNightStars}`;
+    catEl.classList.add("show-bubble");
+    catSequenceToken++;
+    catEl.getAnimations().forEach(animation => animation.cancel());
+    clearTimeout(catTimer);
+    catEl.style.opacity = "1";
+    clearTimeout(catHideTimer);
+    catHideTimer = setTimeout(() => hideNightCat(true), 1050);
+  }
+
+  catEl.addEventListener("click", collectNightStar);
+
+  /* ===== 11. 自訂音檔上傳 ===== */
+  const MAX_CUSTOM = 5;
   let customCount = 0;
   function registerCustomSample(file) {
     if (customCount >= MAX_CUSTOM) {
       setStatus("CUSTOM LIMIT REACHED", "#ff6b6b");
-      setTimeout(() => setStatus("TAP THE EAR TO ADD A BRICK"), 2000);
+      setTimeout(() => setStatus("TAP THE EAR TO BUILD A QUIETER NIGHT"), 2000);
       return null;
     }
     const customSampleUrl = URL.createObjectURL(file);
@@ -3115,25 +3487,16 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
         dispose(){ super.dispose(); this.player.dispose(); }
       },
       title: "CUSTOM",
+      zh: label,
       vol: [0.45, 0.9],
       category: "atmosphere",
       label: label
     };
     customCount += 1;
+    SLEEP_SOUND_KEYS.push(key);
     rebuildCategoryKeys();
     return key;
   }
-
-  const openUploadModal = (mode = "upload") => {
-    currentModalMode = mode;
-    uploadPanel.style.display = currentModalMode === "upload" ? "block" : "none";
-    inspirationPanel.classList.toggle("show", currentModalMode === "inspiration");
-    if (currentModalMode === "inspiration") {
-      inspirationText.textContent = soundInspirations[Math.floor(Math.random() * soundInspirations.length)];
-    }
-    uploadModal.classList.add("show");
-  };
-  catEl.addEventListener("click", () => openUploadModal("inspiration"));
 
   uploadInput.addEventListener("change", () => {
     uploadConfirmBtn.disabled = !uploadInput.files || uploadInput.files.length === 0;
@@ -3148,106 +3511,12 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     await requestBuildingByKey(key);
   });
 
-  function startCatSequence() {
-    if (isCatDisabled()) return;
-    const buildings = Array.from(document.querySelectorAll('.building'));
-    // 只有當房子超過2棟時才表演跳躍
-    if (buildings.length < 2) {
-      setTimeout(startCatSequence, 20000);
-      return;
-    }
-    const completion = getCompletionScore();
-
-    const goRight = Math.random() > 0.5;
-    if (!goRight) buildings.reverse();
-    
-    // 隨機決定是橘貓還是黑貓
-    catEl.textContent = Math.random() > 0.5 ? "🐈" : "🐈‍⬛";
-    catEl.style.opacity = 1;
-    let currentIdx = 0;
-
-    const jumpToNext = () => {
-      if (isCatDisabled()) {
-        catEl.style.opacity = 0;
-        return;
-      }
-      // 若跳完所有房子，隱藏貓咪並重新計時下次出現
-      if (currentIdx >= buildings.length) {
-        catEl.style.opacity = 0;
-        const nextMin = 30000 + (1 - completion) * 40000;
-        const nextMax = 70000 + (1 - completion) * 60000;
-        setTimeout(startCatSequence, getNextOrganicTime(nextMin, nextMax));
-        return;
-      }
-
-      const b = buildings[currentIdx];
-      const rect = b.getBoundingClientRect();
-      const targetX = rect.left + rect.width / 2;
-      const targetY = rect.top;
-
-      if (currentIdx === 0) {
-        // 第一次出現：直接定位
-        catEl.style.left = targetX + 'px';
-        catEl.style.top = targetY + 'px';
-        catEl.style.transform = `translate(-50%, -100%) scaleX(${goRight ? -1 : 1})`;
-        currentIdx++;
-        const pause = 900 + Math.random() * 900 + completion * 600;
-        setTimeout(jumpToNext, pause);
-      } else {
-        // 後續：跳躍動畫
-        const prevB = buildings[currentIdx - 1];
-        const prevRect = prevB.getBoundingClientRect();
-        const startX = prevRect.left + prevRect.width / 2;
-        const startY = prevRect.top;
-
-        // 拋物線頂點
-        const jumpHeight = Math.min(startY, targetY) - 50;
-        const duration = 400 + Math.random() * 200;
-
-        // X軸水平線性移動
-        catEl.animate([{ left: startX + 'px' }, { left: targetX + 'px' }], { duration, easing: 'linear' });
-
-        // Y軸拋物線移動 (先減速上拋、後加速下墜)
-        const yAnim = catEl.animate([
-          { top: startY + 'px', easing: 'ease-out' },
-          { top: jumpHeight + 'px', easing: 'ease-in' },
-          { top: targetY + 'px' }
-        ], { duration });
-
-        yAnim.onfinish = () => {
-          catEl.style.left = targetX + 'px';
-          catEl.style.top = targetY + 'px';
-          currentIdx++;
-          const idleChance = Math.random();
-          let extraPause = 300 + Math.random() * 800;
-          if (idleChance < (0.25 + completion * 0.35)) {
-            extraPause += 1200 + Math.random() * (1200 + completion * 1200); // 作品更完整時更常發呆
-          }
-          if (idleChance > 0.6) {
-            const lookBack = goRight ? 1 : -1;
-            catEl.style.transform = `translate(-50%, -100%) scaleX(${lookBack})`;
-            setTimeout(() => {
-              catEl.style.transform = `translate(-50%, -100%) scaleX(${goRight ? -1 : 1})`;
-            }, 600 + Math.random() * 500);
-          }
-          setTimeout(jumpToNext, extraPause);
-        };
-      }
-    };
-    jumpToNext();
-  }
-  // 啟動後 15 秒開始嘗試叫喚小貓
-  setTimeout(startCatSequence, 30000);
-
-  let isAudioPlaying = false;
-
+  /* ===== 12. 城市建築建立與互動 ===== */
   async function ensurePlayback() {
     if (!engine.started) await engine.start();
     if (Tone.Transport.state !== "started") Tone.Transport.start();
     engine.masterVol.volume.rampTo(1, 0.2);
     engine.setPlaying(true);
-    ensureGrowthClock();
-    if (!isAudioPlaying) resetStaySession();
     document.body.classList.add("is-playing");
     earContainer.classList.add("is-playing");
     isAudioPlaying = true;
@@ -3256,20 +3525,17 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   async function requestBuilding(category = null) {
     if (isMobileBuildingLimitReached()) {
       setStatus(`MOBILE LIMIT REACHED (MAX ${MOBILE_BUILDING_LIMIT})`, "#ff6b6b");
-      setTimeout(() => setStatus("TAP THE EAR TO ADD A BRICK"), 2000);
+      setTimeout(() => setStatus("TAP THE EAR TO BUILD A QUIETER NIGHT"), 2000);
       return;
     }
     await ensurePlayback();
     addRandomBuilding(category);
   }
+
   async function requestBuildingByKey(key) {
-    if (!isSourceUnlocked(key)) {
-      showTransientStatus("The city is still learning this sound.", null, 2200);
-      return;
-    }
     if (isMobileBuildingLimitReached()) {
       setStatus(`MOBILE LIMIT REACHED (MAX ${MOBILE_BUILDING_LIMIT})`, "#ff6b6b");
-      setTimeout(() => setStatus("TAP THE EAR TO ADD A BRICK"), 2000);
+      setTimeout(() => setStatus("TAP THE EAR TO BUILD A QUIETER NIGHT"), 2000);
       return;
     }
     await ensurePlayback();
@@ -3305,7 +3571,6 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
   function addBuildingByKey(key) {
     const reg = SOURCE_REGISTRY[key];
     if (!reg) return;
-    if (!isSourceUnlocked(key)) return;
     if (isMobileBuildingLimitReached()) return;
     
     const building = document.createElement("div");
@@ -3335,7 +3600,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
 
     const label = document.createElement("div");
     label.className = "brick-label";
-    label.textContent = `+ ${reg.label} Brick`;
+    label.textContent = `+ ${reg.zh || reg.label} Brick`;
     building.appendChild(label);
     setTimeout(() => label.remove(), 2200);
 
@@ -3347,11 +3612,10 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       engine.removeInstance(inst);
       building.remove();
       if (engine.instances.length === 0) {
-        setStatus("TAP THE EAR TO ADD A BRICK");
+        setStatus("TAP THE EAR TO BUILD A QUIETER NIGHT");
         bottomHint.style.display = "block";
       }
     };
-
 
     const lineFill = document.createElement("div");
     lineFill.className = "line-fill";
@@ -3379,7 +3643,8 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     building.appendChild(lineFill);
 
     const name = document.createElement("div");
-    name.className = "track-name"; name.textContent = reg.title;
+    name.className = "track-name";
+    name.textContent = reg.title;
     building.appendChild(name);
     
     cityscape.appendChild(building);
@@ -3387,11 +3652,11 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
     bottomHint.style.display = "none";
     engine.updateAllPans();
     setupBuildingDrag(building, inst, removeBuilding);
-    setStatus("DRAG TO SHAPE THE CITY");
+    setStatus("ADJUST THE SOUNDS TO FIND BALANCE");
   }
+
   function addRandomBuilding(category = null) {
-    const keys = (category ? getCategoryKeys(category) : Object.keys(SOURCE_REGISTRY)).filter((key) => isSourceUnlocked(key));
-    const pool = keys.length ? keys : Object.keys(SOURCE_REGISTRY).filter((key) => isSourceUnlocked(key));
+    const pool = category ? (CATEGORY_KEYS[category] || SLEEP_SOUND_KEYS) : SLEEP_SOUND_KEYS.filter(k => SOURCE_REGISTRY[k]);
     if (!pool.length) return;
     const randomKey = pool[Math.floor(Math.random() * pool.length)];
     addBuildingByKey(randomKey);
@@ -3444,8 +3709,7 @@ Project produced by Wu Siou Ming. @ <a href="https://instagram.com/wusiouming" t
       if (e.cancelable) e.preventDefault();
 
       const clientY = e.clientY;
-      const clientX = e.clientX;
-      lastClientX = clientX;
+      lastClientX = e.clientX;
       
       let h = Math.max(5, Math.min(100, ((containerRect.bottom - clientY) / containerRect.height) * 100));
       if (h <= 7) {
